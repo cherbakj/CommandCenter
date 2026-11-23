@@ -1,0 +1,40 @@
+/* Donta tab (donta.js): Donta side by side with Outlook. */
+#tab-donta.active { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
+.dn-wrap { display: flex; flex-direction: column; gap: .55rem; flex: 1; min-height: 0; width: 100%; }
+.dn-wrap h2, .dn-wrap p { margin: 0; line-height: 1.45; }
+.dn-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.dn-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.dn-status { min-height: 1.4em; font-weight: 600; font-size: .88rem; }
+.dn-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; overflow-y: auto; align-content: start; }
+@container (min-width: 60rem) { .dn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dn-card { display: flex; flex-direction: column; gap: .4rem; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-card); padding: .6rem .75rem; }
+.dn-card > button { align-self: flex-start; }
+.dn-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem; }
+.dn-head h3 { margin: 0; font-size: 1rem; }
+.dn-head .muted { font-size: .78rem; }
+.dn-sum { font-weight: 600; font-size: .86rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dn-gap { color: var(--amber); font-size: .84rem; overflow-wrap: anywhere; }
+.dn-error { color: var(--amber); font-size: .86rem; overflow-wrap: anywhere; }
+.dn-error.failed, .dn-error.donta { color: var(--red); }
+.dn-rows, .dn-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 22rem; overflow-y: auto; }
+.dn-row { display: grid; grid-template-columns: 1.4rem 5.8rem minmax(0, 9rem) minmax(0, 1fr); gap: .45rem; align-items: baseline;
+  padding: .18rem 0; border-top: 1px solid var(--line-soft); font-size: .84rem; }
+.dn-row > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-row.older { opacity: .6; }
+.dn-mark { font-weight: 800; text-align: center; border-radius: var(--r-pill); font-size: .74rem; }
+.dn-mark.both { color: var(--accent-2); }
+.dn-mark.donta { color: var(--accent); }
+.dn-mark.outlook { color: var(--amber); }
+.dn-mark.older { color: var(--muted); }
+.dn-time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.dn-who { color: var(--muted); }
+.dn-points li { padding: .3rem 0; border-top: 1px solid var(--line-soft); }
+.dn-text { overflow-wrap: anywhere; font-size: .86rem; }
+.dn-meta { font-size: .76rem; overflow-wrap: anywhere; }
+.dn-fields summary { cursor: pointer; font-size: .78rem; color: var(--muted); }
+.dn-fields p { font-size: .76rem; overflow-wrap: anywhere; font-family: var(--font-mono); }
+.dn-at { font-size: .74rem; }
+@container (max-width: 30rem) {
+  .dn-row { grid-template-columns: 1.4rem 5.4rem minmax(0, 1fr); }
+  .dn-row .dn-who { display: none; }
+}

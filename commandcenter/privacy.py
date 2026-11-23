@@ -242,6 +242,16 @@ def inventory() -> list[dict]:
         "Credential Manager (DPAPI)", "Key until removed; nothing else is kept here", connected=vk,
         state="Key saved" if vk else "Not set up", actions=["disconnect"] if vk else [])
 
+    from . import donta
+    dc = _try(donta.connected, False)
+    add("donta", "Donta (test)", "Work", "Your Outlook mail (the newest 25 in the Inbox), today's calendar, your recent Teams chats "
+        "and Donta's catch-up, read through Donta (donta.io), which reads them with Microsoft Graph, for the Donta tab's "
+        "side-by-side test. Read only: nothing is sent, drafted, moved or marked.",
+        "The Donta sign-in (refresh token) in Windows Credential Manager; Command Center's client registration (an id and "
+        "a port, kv donta:client). What Donta returns is held in memory for a minute, never stored.",
+        "Credential Manager (DPAPI)", "Sign-in until signed out", connected=dc,
+        state="Signed in" if dc else "Not signed in", actions=["disconnect"] if dc else [])
+
     running = None
     try:
         from . import terminal

@@ -308,6 +308,9 @@ voice:                           # Voice tab (test). The OpenAI API key is enter
   voice: marin                   # marin and cedar are OpenAI's best quality
   idle_minutes: 5                # a session ends after this long with nobody talking
 
+donta:                           # Donta tab (test): Donta's mail / calendar / Teams side by side with Outlook. Sign in from the tab.
+  url: https://donta.io/mcp      # Donta's MCP address; its sign-in server is found from Donta's own metadata
+
 offhours:
   enabled: true
   work_start: "08:00"            # work hours (local time); everything outside them counts as off-hours

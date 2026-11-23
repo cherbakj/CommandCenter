@@ -205,10 +205,10 @@ const SPLIT_MIN_WIDTH = 1600;
 const splitMin = () => (SIDE ? 1100 : SPLIT_MIN_WIDTH);
 const SPLIT_DEFAULT = 0.44;
 const PANE_OF = {
-  today: "comms", alerts: "comms", mail: "comms", calendar: "comms", teams: "comms", "pulse-feedback": "comms", personal: "comms",
+  today: "comms", alerts: "comms", mail: "comms", calendar: "comms", teams: "comms", "pulse-feedback": "comms", personal: "comms", donta: "comms",
   vscode: "work", toolkit: "work", sql: "work", pulse: "work", websites: "work", screenconnect: "work", meeting: "work", voice: "work",
 };
-const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal"], work: ["vscode", "toolkit", "sql", "pulse", "websites", "screenconnect", "meeting", "voice"] };
+const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal", "donta"], work: ["vscode", "toolkit", "sql", "pulse", "websites", "screenconnect", "meeting", "voice"] };
 const TAB_ID = /^[a-z0-9_-]{1,40}$/i;
 // "projects" was the terminal Claude tab; Claude now lives in the VS Code tab.
 const pickTab = (v, d) => (v === "projects" ? "vscode" : typeof v === "string" && TAB_ID.test(v) ? v : d);

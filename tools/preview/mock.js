@@ -535,8 +535,27 @@
   }
   window.__ccPreview = { unknown: [] };
 
+  // Donta tab (donta.js): made-up comparison rows.
+  function dontaCompare(part) {
+    const row = (match, mins, who, subject, extra = "") => ({ match, at: at(-mins), who, subject, extra });
+    if (part === "mail") {
+      const rows = [row("both", 5, "Riley Brooks", "Invoice 7781 needs your approval"), row("both", 40, "Morgan Lee", "RE: Q4 pricing for the Atlas line"),
+        row("donta", 70, "Facilities", "Parking lot resurfacing this weekend"), row("outlook", 95, "Jordan Park", "Warehouse count, Bay 4"),
+        row("both", 130, "Avery Chen", "Design review notes"), row("older", 4000, "Newsletter", "October product roundup")];
+      return { rows, counts: { both: 3, donta: 1, outlook: 1, older: 1 }, donta_total: 25, outlook_total: 25, has: ["conversation"],
+        lacks: ["unread", "flag", "importance", "folder", "categories"], fields: ["id", "subject", "from", "to", "date", "snippet", "conversation_id"], read_at: at(0) };
+    }
+    if (part === "calendar") return { rows: [row("both", -30, "Joe", "Standup", "Teams"), row("both", -150, "Morgan Lee", "Q4 pricing review", "Room 2")],
+      counts: { both: 2, donta: 0, outlook: 0, older: 0 }, donta_total: 2, outlook_total: 2, fields: ["id", "title", "start", "end", "location", "attendees"], read_at: at(0) };
+    if (part === "teams") return { error: "not_approved", message: "Donta hasn't been allowed to read your Teams for Command Center yet: turn it on in Donta's Approvals.", read_at: at(0) };
+    return { points: [{ text: "Riley asks you to approve invoice 7781 by Friday", who: "Riley Brooks", where: "Email: Invoice 7781", project: "Finance" },
+      { text: "Morgan wants the Q4 price sheet before the review", who: "Morgan Lee", where: "Teams 1:1 with Morgan", project: "" }], total: 2, read_at: at(0) };
+  }
+
   function get(path, q) {
     switch (path) {
+      case "/donta": return json({ signed_in: true, registered: true, signin: null, approvals_url: "https://donta.io/dashboard/approvals", parts: ["mail", "calendar", "teams", "catchup"] });
+      case "/donta/compare": return json(dontaCompare(q.get("part")));
       case "/status": return json({ outlook: { ok: true, checked: at(0) }, websites: Object.fromEntries(monitors().filter((m) => m.enabled).map((m) => [m.name, m.state])),
         teams: teamsState(), focus, ui: { accent: profile.accent, workday: ["08:00", "17:00"], capture_hotkey: "Ctrl+Alt+Space" }, desktop: false, config_path: "config.yaml",
         health: { state: "ok", issues: 0, names: [] } });
