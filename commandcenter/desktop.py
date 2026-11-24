@@ -439,6 +439,7 @@ class DesktopApp:
         self._side_lock = threading.Lock()
         self._screens = self._screen_count()  # how many screens now (docking: _screens_changed)
         self._screens_timer = None
+        self._screen_area = None  # the work area full screen last filled (_remember_screen)
         self._dragging = False  # full screen: the header is being dragged (drag); no refits until it's dropped
 
     # ---- window (security.shell uses these for the /api/window/* routes) ----
@@ -601,6 +602,21 @@ class DesktopApp:
         if (cur.X, cur.Y, cur.Width, cur.Height) != target:
             form.Bounds = Rectangle(*target)
         self._corners(form, True)
+        self._remember_screen((w.X, w.Y, w.Width, w.Height))
+
+    def _remember_screen(self, area: tuple):
+        """Full screen: which monitor's work area it fills (device px), so the next start opens full screen on the same
+        one (Joe's 49" 3840x1080 above the ultrawide, 2026-11-24). Before, only the windowed place was kept, so a
+        full-screen window dragged to another screen came back on the old one after a restart. Kept in kv
+        window:geometry (clear: a rectangle, no personal data), written only when it changes."""
+        area = [int(v) for v in area]
+        if area == self._screen_area:
+            return
+        self._screen_area = area
+        try:
+            db.kv_set("window:geometry", {**(db.kv_get("window:geometry") or {}), "screen": area})
+        except Exception as e:
+            log.warning("Couldn't remember the full-screen monitor (%s)", type(e).__name__)
 
     def _unfill(self, form):
         """UI thread: back to the remembered windowed size and place (centred on this monitor if it has none)."""
@@ -665,6 +681,9 @@ class DesktopApp:
             import win32con
             x, y = geo.get("x"), geo.get("y")
             point = (x + 50, y + 50) if isinstance(x, int) and isinstance(y, int) else (0, 0)
+            screen = geo.get("screen")  # the monitor full screen was last on (_remember_screen); gone: the primary
+            if isinstance(screen, list) and len(screen) == 4 and all(isinstance(v, int) for v in screen):
+                point = (screen[0] + screen[2] // 2, screen[1] + screen[3] // 2)
             info = win32api.GetMonitorInfo(win32api.MonitorFromPoint(point, win32con.MONITOR_DEFAULTTOPRIMARY))
             left, top, right, bottom = info["Work"]
             scale = ctypes.windll.user32.GetDpiForSystem() / 96
@@ -887,7 +906,9 @@ class DesktopApp:
         if not w or ctypes.windll.user32.IsIconic(self._hwnd()):
             return  # remember the windowed size and position only
         if w.width > 400 and w.height > 300:
-            db.kv_set("window:geometry", {"width": w.width, "height": w.height, "x": w.x, "y": w.y})
+            screen = (db.kv_get("window:geometry") or {}).get("screen")  # the full-screen monitor (_remember_screen)
+            db.kv_set("window:geometry", {"width": w.width, "height": w.height, "x": w.x, "y": w.y,
+                                          **({"screen": screen} if screen else {})})
 
     def _on_shown(self):
         _set_window_icon(self._hwnd())

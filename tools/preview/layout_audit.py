@@ -37,6 +37,7 @@ SIZES = {
     "1366": (1366, 728, 1),
     "1440p": (2560, 1392, 1),
     "uw": (3440, 1392, 1),           # the 3440x1440 ultrawide
+    "uw49": (3840, 1032, 1),         # the 49" 3840x1080 super ultrawide (32:9), added 2026-11-24
 }
 HEADER_MAX = 80  # px: one row is 46-72 depending on text size
 
