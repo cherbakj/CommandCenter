@@ -88,6 +88,37 @@ def _no_autofill(settings, core=None):
             log.warning("WebView2: couldn't clear saved autofill data (%s)", type(e).__name__)
 
 
+def _forget_permissions(core, scheduler, name: str):
+    """Every permission answer the profile has saved goes back to "ask" when a view starts, so each request reaches
+    on_permission. Found 2026-11-24: before 11-04 the views didn't set SavesInProfile off, and the Teams view's
+    refusal of the camera and microphone on 11-02 was saved for https://teams.cloud.microsoft; WebView2 then refused
+    them by itself, without asking (nothing in the log), and Teams said it couldn't access them even with Join
+    meetings in CC on. Fire and forget; the log carries the count only."""
+    try:
+        from System import Action
+        from System.Collections.Generic import IReadOnlyList
+        from System.Threading.Tasks import Task
+        from Microsoft.Web.WebView2.Core import CoreWebView2PermissionSetting, CoreWebView2PermissionState
+        profile = core.Profile
+
+        def got(task):
+            if task.IsFaulted or task.IsCanceled:
+                log.warning("%s: couldn't read saved permissions", name)
+                return
+            n = 0
+            for item in task.Result:
+                if item.PermissionState != CoreWebView2PermissionState.Default:
+                    profile.SetPermissionStateAsync(item.PermissionKind, item.PermissionOrigin,
+                                                    CoreWebView2PermissionState.Default)
+                    n += 1
+            if n:
+                log.info("%s: forgot %d saved permission answer(s)", name, n)
+        profile.GetNonDefaultPermissionSettingsAsync().ContinueWith(
+            Action[Task[IReadOnlyList[CoreWebView2PermissionSetting]]](got), scheduler)
+    except Exception as e:
+        log.warning("%s: couldn't reset saved permissions (%s)", name, type(e).__name__)
+
+
 class _Site:
     def __init__(self, site, home):
         self.site, self.home = site, home
@@ -321,6 +352,7 @@ class SiteView(NativeOverlay):
         st.AreDefaultContextMenusEnabled = True  # copy / paste; "Inspect" isn't there with devtools off
         st.AreBrowserAcceleratorKeysEnabled = True  # F5, Ctrl+F, Alt+Left; Ctrl+K, Ctrl+Shift+P and F11 are passed on
         _no_autofill(st, core)  # sign-in fields aren't remembered either
+        _forget_permissions(core, self._scheduler, self.NAME)  # every request asks on_permission (nothing remembered)
         try:
             core.Profile.DefaultDownloadFolderPath = str(_downloads_folder())
         except Exception as e:
@@ -813,6 +845,9 @@ class MeetingView(TeamsView):
             if self._call_ok(uri):
                 log.info("Meeting view: allowed the %s", "camera" if kind == K.Camera else "microphone")
                 return True
+            log.info("Meeting view: refused the %s (%s)", "camera" if kind == K.Camera else "microphone",
+                     "no meeting open" if self.meeting is None else "locked" if not self.app.unlocked or self.app.lock_showing
+                     else "not a Teams page")
             return False
         return SiteView.on_permission(self, v, kind, uri)
 
