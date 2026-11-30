@@ -484,15 +484,10 @@
   const previews = new Map();
 
   // ---- profile ---------------------------------------------------------------------------------------------------
-  const PRESETS = {
-    neon: { label: "Neon Green", accent: "#39ff14", accent2: "#00e5ff" }, cyan: { label: "Cyber Cyan", accent: "#00e5ff", accent2: "#39ff14" },
-    synth: { label: "Synthwave Magenta", accent: "#ff2bd6", accent2: "#00e5ff" }, amber: { label: "Amber Terminal", accent: "#ffb000", accent2: "#ff6a3d" },
-    ice: { label: "Ice Blue", accent: "#7cc4ff", accent2: "#b8f2ff" }, violet: { label: "Ultraviolet", accent: "#b98cff", accent2: "#00e5ff" },
-    sonance: { label: "Sonance Blue", accent: "#00a3e1", accent2: "#00b2a9" },
-  };
-  const SKINS = { cc: { label: "Command Center", preset: "neon" }, pulse: { label: "Pulse", preset: "sonance" } };
-  const PROFILE_DEFAULTS = { name: ME.name, initials: "JC", skin: "cc", preset: "neon", accent: "#39ff14", accent2: "#00e5ff", text_scale: 100, density: "comfortable",
-    glow: true, glass: true, aurora: true, grid: true, animations: true, splash: false };
+  const PRESETS = { sonance: { label: "Sonance Blue", accent: "#00a3e1", accent2: "#00b2a9" } };
+  const SKINS = { glass: { label: "Glass", preset: "sonance" }, pulse: { label: "Classic", preset: "sonance" } };
+  const PROFILE_DEFAULTS = { name: ME.name, initials: "JC", skin: "glass", preset: "sonance", accent: "#00a3e1", accent2: "#00b2a9", text_scale: 100, density: "comfortable",
+    glow: false, glass: false, aurora: false, grid: false, animations: true, splash: false };
   let profile = { ...PROFILE_DEFAULTS };
   function saveProfile(p) {
     const next = { ...profile };

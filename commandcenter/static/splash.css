@@ -1,99 +1,76 @@
-/* Launch splash (splash.js). Uses the theme tokens from style.css: the same aurora background as the app,
-   the puzzle assembling on a frosted-glass card, then a soft reveal. */
+/* Launch screen (splash.js; Joe's call 2026-11-30: the Sonance look). The Glass look's still blue / teal glow, a
+   glass card, the Sonance Beam mark drawing in, "Command Center" in Montserrat, then the system checks. Calm: no
+   glow pulses or blinking; the only motion is the mark drawing, the checks arriving and the fade out.
+   Colours are fixed Sonance values (the desktop's start-up page inlines this file without the app's tokens). */
 .sp-overlay {
   position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  background: var(--bg);
-  cursor: pointer; user-select: none;
+  background: #11171d; cursor: pointer; user-select: none;
 }
-.sp-overlay::before { /* aurora, as on body::before */
-  content: ""; position: absolute; inset: -25%; pointer-events: none;
-  background:
-    radial-gradient(34% 32% at 30% 36%, rgb(var(--accent-rgb) / .14), transparent 70%),
-    radial-gradient(32% 30% at 72% 30%, rgb(var(--accent-2-rgb) / .12), transparent 70%),
-    radial-gradient(40% 36% at 55% 78%, rgb(var(--accent-2-rgb) / .06), transparent 70%);
-  animation: sp-aurora 8s ease-in-out infinite alternate;
-}
-.sp-overlay::after { /* faint dotted grid, faded toward the edges */
+.sp-overlay::before { /* the Glass look's glow (skin-glass.css), still */
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: radial-gradient(rgb(255 255 255 / .07) 1px, transparent 1.3px); background-size: 1.6rem 1.6rem;
-  -webkit-mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 15%, transparent 80%);
-  mask-image: radial-gradient(ellipse 60% 60% at 50% 50%, #000 15%, transparent 80%);
+  background:
+    radial-gradient(38% 42% at 18% 6%, rgb(0 163 225 / .30), transparent 72%),
+    radial-gradient(34% 40% at 92% 22%, rgb(0 178 169 / .22), transparent 72%),
+    radial-gradient(46% 38% at 46% 98%, rgb(0 119 165 / .30), transparent 72%),
+    radial-gradient(26% 28% at 60% 42%, rgb(0 163 225 / .16), transparent 72%),
+    radial-gradient(130% 100% at 50% 0%, #17202a 0%, #11171d 60%, #0d1216 100%);
 }
-@keyframes sp-aurora { to { transform: translate3d(3%, -2%, 0) rotate(4deg) scale(1.05); } }
 
-/* The glass card behind the puzzle, title and sync list. */
+/* The glass card (Pulse's glass panel: lit top edge, sheen, rim, layered drop). */
 .sp-stage {
-  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1.1rem;
-  width: min(46rem, 92vw); padding: 2rem 2.2rem 1.8rem; border-radius: 1.6rem;
-  background: rgb(14 20 24 / .5); -webkit-backdrop-filter: blur(24px) saturate(140%); backdrop-filter: blur(24px) saturate(140%);
-  border: 1px solid rgb(255 255 255 / .1);
-  box-shadow: 0 2.5rem 6rem -1.5rem rgb(0 0 0 / .8), inset 0 1px 0 rgb(255 255 255 / .07), 0 0 4rem rgb(var(--accent-rgb) / .06);
+  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 1rem;
+  width: min(34rem, 92vw); padding: 2.4rem 2.2rem 2rem; border-radius: 1.25rem;
+  background: linear-gradient(180deg, rgb(255 255 255 / .055), rgb(255 255 255 / 0) 38%), rgb(36 42 49 / .66);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 0 0 1px rgb(255 255 255 / .07), 0 0 0 1px rgb(0 0 0 / .35),
+    0 1px 1px rgb(0 0 0 / .3), 0 14px 30px -12px rgb(0 0 0 / .6), 0 44px 90px -36px rgb(0 0 0 / .85);
   animation: sp-card .5s cubic-bezier(.2, .8, .2, 1) both;
 }
-@keyframes sp-card { from { opacity: 0; transform: scale(.97); } }
-.sp-puzzle { width: min(34rem, 80vw, 52vh); height: auto; overflow: visible; }
+@keyframes sp-card { from { opacity: 0; transform: translateY(.4rem); } }
 
-.sp-art-bg { fill: #0a1317; }
-.sp-art-grid { stroke: rgb(var(--accent-rgb) / .08); stroke-width: 1; }
-.sp-art-trace { fill: none; stroke: rgb(var(--accent-2-rgb) / .5); stroke-width: 3; stroke-linecap: round; }
-.sp-logo-a { fill: var(--accent); }
-.sp-logo-b { fill: var(--accent-2); }
-
-.sp-edge { fill: none; stroke: rgb(var(--accent-rgb) / .9); stroke-width: 2; stroke-linejoin: round; transition: stroke-opacity .7s cubic-bezier(.4, 0, .2, 1), stroke-width .7s cubic-bezier(.4, 0, .2, 1); }
-.sp-piece.snapped .sp-edge { animation: sp-snap .4s cubic-bezier(.2, .8, .2, 1); }
-@keyframes sp-snap { 0% { stroke: #fff; stroke-width: 5; } 100% { stroke: var(--accent); stroke-width: 2; } }
-.sp-overlay.assembled .sp-edge { stroke-opacity: .1; stroke-width: 1; }
-.sp-overlay.assembled .sp-puzzle { animation: sp-glow 2.4s ease-in-out infinite; }
-@keyframes sp-glow {
-  0%, 100% { filter: drop-shadow(0 0 .5rem rgb(var(--accent-rgb) / .28)); }
-  50% { filter: drop-shadow(0 0 1.3rem rgb(var(--accent-rgb) / .5)); }
-}
+/* The Beam: its outline draws in, then the fill fades up under it. */
+.sp-mark { width: 4.6rem; height: auto; overflow: visible; margin-bottom: .2rem; }
+.sp-mark-fill { fill: #00a3e1; opacity: 0; transition: opacity .5s ease .55s; }
+.sp-mark-line { fill: none; stroke: #00a3e1; stroke-width: 6; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.sp-overlay.drawing .sp-mark-line { transition: stroke-dashoffset .9s cubic-bezier(.4, 0, .2, 1); stroke-dashoffset: 0; }
+.sp-overlay.drawing .sp-mark-fill, .sp-overlay.assembled .sp-mark-fill { opacity: 1; }
+.sp-overlay.assembled .sp-mark-line { stroke-dashoffset: 0; }
 
 .sp-title {
-  font: 900 clamp(1.4rem, 2.6vw, 2.4rem) var(--font-display); letter-spacing: .2em; color: #fff;
-  text-shadow: 0 0 1.2rem rgb(var(--accent-rgb) / .45); opacity: 0; transform: translateY(.5rem);
-  transition: opacity .6s cubic-bezier(.2, .8, .2, 1), transform .6s cubic-bezier(.2, .8, .2, 1);
+  display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center;
+  opacity: 0; transform: translateY(.3rem); transition: opacity .5s cubic-bezier(.2, .8, .2, 1), transform .5s cubic-bezier(.2, .8, .2, 1);
 }
-.sp-title span { color: var(--accent-2); margin: 0 .1em; }
 .sp-overlay.assembled .sp-title { opacity: 1; transform: none; }
+.sp-brand { font: 700 .66rem/1 "Montserrat", "Segoe UI", sans-serif; letter-spacing: .32em; padding-left: .32em; text-transform: uppercase; color: #8f999f; }
+.sp-name { font: 700 clamp(1.4rem, 2.4vw, 1.9rem)/1.15 "Montserrat", "Segoe UI", sans-serif; letter-spacing: .01em; color: #fff; }
 
-.sp-phase { font: 700 .72rem var(--font-display); letter-spacing: .42em; color: var(--accent); padding-left: .42em; }
-.sp-overlay.syncing:not(.ready) .sp-phase { animation: sp-blink 1.2s ease-in-out infinite; }
-.sp-overlay.ready .sp-phase { color: #fff; text-shadow: 0 0 .8rem rgb(var(--accent-rgb) / .7); }
-@keyframes sp-blink { 50% { opacity: .4; } }
+.sp-phase { font: 600 .8rem "Montserrat", "Segoe UI", sans-serif; color: #d9d9d6; min-height: 1.2em; }
+.sp-overlay.ready .sp-phase { color: #00a3e1; }
 
-.sp-bar { width: min(28rem, 80vw); height: .45rem; border-radius: 999px; overflow: hidden; background: rgb(255 255 255 / .08); box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); opacity: 0; transition: opacity .3s; }
+.sp-bar { width: min(24rem, 80vw); height: .25rem; border-radius: 999px; overflow: hidden; background: rgb(255 255 255 / .08); opacity: 0; transition: opacity .3s; }
 .sp-overlay.syncing .sp-bar { opacity: 1; }
-.sp-bar-fill {
-  height: 100%; width: 0; border-radius: inherit; transition: width .4s cubic-bezier(.2, .8, .2, 1);
-  background: linear-gradient(90deg, rgb(var(--accent-rgb) / .7), var(--accent) 70%, color-mix(in srgb, var(--accent) 55%, var(--accent-2)));
-  box-shadow: 0 0 .8rem rgb(var(--accent-rgb) / .55);
-}
+.sp-bar-fill { height: 100%; width: 0; border-radius: inherit; background: #00a3e1; transition: width .4s cubic-bezier(.2, .8, .2, 1); }
 
-.sp-systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem .6rem; width: min(38rem, 90vw); min-height: 4.4rem; }
+.sp-systems { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem .5rem; width: 100%; min-height: 4.2rem; }
 .sp-sys {
-  display: flex; align-items: center; gap: .55rem; padding: .4rem .75rem; border: 1px solid rgb(255 255 255 / .09); border-radius: .7rem;
-  background: rgb(255 255 255 / .04); font: 600 .84rem var(--font-ui); color: var(--text);
-  animation: sp-in .35s cubic-bezier(.2, .8, .2, 1) both;
+  display: flex; align-items: center; gap: .5rem; padding: .4rem .65rem; border-radius: .55rem;
+  background: rgb(255 255 255 / .05); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07);
+  font: 600 .8rem "Montserrat", "Segoe UI", sans-serif; color: #fff; animation: sp-in .35s cubic-bezier(.2, .8, .2, 1) both;
 }
-@keyframes sp-in { from { opacity: 0; transform: translateY(.3rem); } }
-.sp-sys-name { flex: 1; }
-.sp-sys-state { color: var(--muted); font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; }
-.sp-sys-dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--muted); flex-shrink: 0; }
-.sp-sys.pending .sp-sys-dot { background: var(--accent-2); animation: sp-blink .8s ease-in-out infinite; }
-.sp-sys.ok .sp-sys-dot { background: var(--accent); box-shadow: 0 0 .5rem rgb(var(--accent-rgb) / .8); }
-.sp-sys.ok .sp-sys-state { color: var(--accent); }
-.sp-sys.ok { border-color: rgb(var(--accent-rgb) / .22); }
-.sp-sys.warn .sp-sys-dot, .sp-sys.err .sp-sys-dot { background: var(--amber); box-shadow: 0 0 .5rem rgb(var(--amber-rgb) / .7); }
-.sp-sys.warn .sp-sys-state, .sp-sys.err .sp-sys-state { color: var(--amber); }
-.sp-sys.off { opacity: .7; }
+@keyframes sp-in { from { opacity: 0; transform: translateY(.25rem); } }
+.sp-sys-name { flex: 1; min-width: 0; }
+.sp-sys-state { color: #8f999f; font-size: .66rem; }
+.sp-sys-dot { width: .45rem; height: .45rem; border-radius: 50%; background: #8f999f; flex-shrink: 0; }
+.sp-sys.ok .sp-sys-dot { background: #5cb82e; }      /* Pulse --pos */
+.sp-sys.ok .sp-sys-state { color: #d9d9d6; }
+.sp-sys.warn .sp-sys-dot, .sp-sys.err .sp-sys-dot { background: #e8b84b; }   /* Pulse --warn-bright */
+.sp-sys.warn .sp-sys-state, .sp-sys.err .sp-sys-state { color: #e8b84b; }
+.sp-sys.off { opacity: .65; }
 
-/* Gate mode (desktop start-up page, behind Windows Hello): no pointer, the phase blinks while it waits. */
+/* Gate mode (desktop start-up page, behind Windows Hello). */
 .sp-overlay.gate { cursor: default; }
 .sp-overlay.gate .sp-bar, .sp-overlay.gate .sp-systems { display: none; }
-.sp-overlay.waiting .sp-phase { animation: sp-blink 1.6s ease-in-out infinite; }
 
-.sp-skip { position: absolute; z-index: 1; bottom: 1.4rem; font: .78rem var(--font-ui); color: var(--muted); letter-spacing: .02em; }
+.sp-skip { position: absolute; z-index: 1; bottom: 1.4rem; font: .74rem "Montserrat", "Segoe UI", sans-serif; color: #8f999f; }
 
-@media (max-width: 700px) { .sp-systems { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-stage { padding: 1.4rem 1rem; } }
+@media (max-width: 700px) { .sp-systems { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-stage { padding: 1.6rem 1rem; } }
 @media (prefers-reduced-motion: reduce) { .sp-overlay *, .sp-overlay::before { animation: none !important; transition: none !important; } }

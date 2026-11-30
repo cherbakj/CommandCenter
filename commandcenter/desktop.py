@@ -62,15 +62,21 @@ ICON_PATH = Path(__file__).parent / "static" / "icon.ico"
 ACTION_URL = "https://commandcenter.invalid/"
 
 LOCK_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Command Center</title><style>
-html,body{margin:0;height:100%;background:#05070d;color:#cfe3ea;font:16px "Segoe UI",sans-serif}
-body{display:grid;place-items:center}.drag{position:fixed;top:0;left:0;right:0;height:2.5rem}
-.box{text-align:center;max-width:32rem;padding:2rem}
-.logo{font:700 1.6rem Consolas,monospace;letter-spacing:.2em;color:#39ff14}.logo b{color:#00e5ff}
-.lock{font-size:3rem;margin:1.2rem 0 .4rem}#status{min-height:3em;color:#9fb3bb;margin:.8rem 0 1.6rem}
-a{display:inline-block;margin:.3rem;padding:.6rem 1.2rem;border:1px solid #39ff14;color:#39ff14;
-text-decoration:none;border-radius:4px;font-weight:600}a.quiet{border-color:#334;color:#9fb3bb}
-a:hover{background:#39ff1422}</style></head><body><div class="drag pywebview-drag-region"></div><div class="box">
-<div class="logo">COMMAND<b>//</b>CENTER</div><div class="lock">&#128274;</div>
+html,body{margin:0;height:100%;color:#fff;font:16px Montserrat,"Segoe UI",sans-serif}
+html{background:#11171d}body{display:grid;place-items:center;background:
+radial-gradient(38% 42% at 18% 6%,rgb(0 163 225/.30),transparent 72%),radial-gradient(34% 40% at 92% 22%,rgb(0 178 169/.22),transparent 72%),
+radial-gradient(46% 38% at 46% 98%,rgb(0 119 165/.30),transparent 72%),radial-gradient(130% 100% at 50% 0%,#17202a 0%,#11171d 60%,#0d1216 100%)}
+.drag{position:fixed;top:0;left:0;right:0;height:2.5rem}
+.box{text-align:center;width:min(26rem,90vw);padding:2.2rem 2rem 1.8rem;border-radius:1.25rem;
+background:linear-gradient(180deg,rgb(255 255 255/.055),rgb(255 255 255/0) 38%),rgb(36 42 49/.66);
+box-shadow:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.07),0 0 0 1px rgb(0 0 0/.35),0 44px 90px -36px rgb(0 0 0/.85)}
+.mark{width:3.6rem;height:auto}.brand{font-size:.62rem;font-weight:700;letter-spacing:.32em;color:#8f999f;margin:1rem 0 .3rem}
+.name{font-size:1.5rem;font-weight:700}#status{min-height:3em;color:#d9d9d6;margin:1rem 0 1.4rem;font-size:.9rem}
+a{display:inline-block;margin:.25rem;padding:.55rem 1.2rem;border:1px solid #00a3e1;background:#00a3e1;color:#fff;
+text-decoration:none;border-radius:7px;font-weight:600;font-size:.85rem}a.quiet{background:transparent;border-color:#424c54;color:#d9d9d6}
+a:hover{opacity:.88}a.quiet:hover{border-color:#00a3e1;color:#00a3e1;opacity:1}</style></head><body><div class="drag pywebview-drag-region"></div><div class="box">
+<svg class="mark" viewBox="208 110 383 351" aria-hidden="true"><path fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
+<div class="brand">SONANCE</div><div class="name">Command Center</div>
 <div id="status">__STATUS__</div>
 <a href="__ACTION__unlock">Unlock</a><a class="quiet" href="__ACTION__minimize">Minimize</a><a class="quiet"
 href="__ACTION__quit">Quit</a>
@@ -81,19 +87,19 @@ def _lock_page(status: str) -> str:
     return LOCK_HTML.replace("__STATUS__", html.escape(status)).replace("__ACTION__", ACTION_URL)
 
 
-# The start-up page: the launch animation's puzzle (splash.js / splash.css inlined, gate mode) with the status
+# The start-up page: the launch screen's Sonance mark (splash.js / splash.css inlined, gate mode) with the status
 # under it. Theme tokens are style.css's defaults (the Profile's colors live in the dashboard).
 GATE_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Command Center</title><style>
-:root{--bg:#04070a;--accent:#39ff14;--accent-rgb:57 255 20;--accent-2:#00e5ff;--accent-2-rgb:0 229 255;
---amber:#ffc21a;--amber-rgb:255 194 26;--text:#eef4f2;--muted:#b6c4c1;
---font-display:"Segoe UI",sans-serif;--font-ui:"Segoe UI",sans-serif}
-html,body{margin:0;height:100%;overflow:hidden;background:#04070a;color:#eef4f2;font:16px "Segoe UI",sans-serif}
+:root{--bg:#11171d;--accent:#00a3e1;--accent-rgb:0 163 225;--accent-2:#00b2a9;--accent-2-rgb:0 178 169;
+--amber:#e8b84b;--amber-rgb:232 184 75;--text:#fff;--muted:#d9d9d6;
+--font-display:Montserrat,"Segoe UI",sans-serif;--font-ui:Montserrat,"Segoe UI",sans-serif}
+html,body{margin:0;height:100%;overflow:hidden;background:#11171d;color:#fff;font:16px Montserrat,"Segoe UI",sans-serif}
 .drag{position:fixed;top:0;left:0;right:0;height:2.5rem;z-index:200}
 .gate-foot{position:fixed;left:0;right:0;bottom:2rem;z-index:150;text-align:center;padding:0 1rem}
-#status{min-height:1.5em;color:#b6c4c1;margin-bottom:.7rem}#actions[hidden]{display:none}
-a{display:inline-block;margin:.3rem;padding:.6rem 1.2rem;border:1px solid #39ff14;color:#39ff14;
-text-decoration:none;border-radius:4px;font-weight:600}a.quiet{border-color:#334;color:#9fb3bb}
-a:hover{background:#39ff1422}
+#status{min-height:1.5em;color:#d9d9d6;margin-bottom:.7rem}#actions[hidden]{display:none}
+a{display:inline-block;margin:.25rem;padding:.55rem 1.2rem;border:1px solid #00a3e1;background:#00a3e1;color:#fff;
+text-decoration:none;border-radius:7px;font-weight:600;font-size:.85rem}a.quiet{background:transparent;border-color:#424c54;color:#d9d9d6}
+a:hover{opacity:.88}
 __SPLASH_CSS__</style></head><body><div class="drag pywebview-drag-region"></div>
 <div class="gate-foot"><div id="status" role="status">__STATUS__</div><div id="actions" hidden>
 <a href="__ACTION__unlock">Unlock</a><a class="quiet" href="__ACTION__minimize">Minimize</a><a class="quiet"

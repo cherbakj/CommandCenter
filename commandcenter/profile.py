@@ -7,24 +7,22 @@ from . import config, db
 
 router = APIRouter(prefix="/api/profile")
 HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+# The Sonance look (Joe's call 2026-11-30: "no more gamer layout ... look and feel like a Sonance product"): Sonance
+# Blue (Pulse's accent) with Foundation green. The neon presets (Neon Green, Cyber Cyan, Synthwave, Amber Terminal,
+# Ice Blue, Ultraviolet) were retired with the neon skin; a profile that still names one gets Sonance Blue.
 PRESETS = {
-    "neon": {"label": "Neon Green", "accent": "#39ff14", "accent2": "#00e5ff"},
-    "cyan": {"label": "Cyber Cyan", "accent": "#00e5ff", "accent2": "#39ff14"},
-    "synth": {"label": "Synthwave Magenta", "accent": "#ff2bd6", "accent2": "#00e5ff"},
-    "amber": {"label": "Amber Terminal", "accent": "#ffb000", "accent2": "#ff6a3d"},
-    "ice": {"label": "Ice Blue", "accent": "#7cc4ff", "accent2": "#b8f2ff"},
-    "violet": {"label": "Ultraviolet", "accent": "#b98cff", "accent2": "#00e5ff"},
-    "sonance": {"label": "Sonance Blue", "accent": "#00a3e1", "accent2": "#00b2a9"},  # Pulse's accent + Foundation green
+    "sonance": {"label": "Sonance Blue", "accent": "#00a3e1", "accent2": "#00b2a9"},
 }
-# Skins restyle the whole app (static/skin-<key>.css, selected by <html data-skin>). "cc" is the original glass look;
-# "pulse" matches the Pulse site (its dark theme): flat charcoal panels, Montserrat, Sonance blue, no glow effects.
+# Looks, as Pulse's own Glass / Classic switch: both are the Pulse skin (static/skin-pulse.css, <html data-skin="pulse">)
+# and the rail shell (shell.css); "glass" adds Pulse's Glass look (skin-glass.css, <html data-glass>). The old "cc"
+# neon skin was retired on 2026-11-30: a profile that still names it gets Glass.
 SKINS = {
-    "cc": {"label": "Command Center", "preset": "neon"},
-    "pulse": {"label": "Pulse", "preset": "sonance"},
+    "glass": {"label": "Glass", "preset": "sonance"},
+    "pulse": {"label": "Classic", "preset": "sonance"},
 }
 DEFAULTS = {
-    "name": "Joe Cherbak", "initials": "JC", "skin": "cc", "preset": "neon", "accent": "#39ff14", "accent2": "#00e5ff",
-    "text_scale": 100, "density": "comfortable", "glow": True, "glass": True, "aurora": True, "grid": True,
+    "name": "Joe Cherbak", "initials": "JC", "skin": "glass", "preset": "sonance", "accent": "#00a3e1", "accent2": "#00b2a9",
+    "text_scale": 100, "density": "comfortable", "glow": False, "glass": False, "aurora": False, "grid": False,
     "animations": True, "splash": True,
 }
 # Older profiles may still carry "scanlines" (the HUD theme's effect): get() drops keys that aren't in DEFAULTS,
@@ -36,6 +34,14 @@ def get() -> dict:
     profile = {**DEFAULTS, **{k: v for k, v in saved.items() if k in DEFAULTS}}
     if "accent" not in saved and config.section("ui", {}).get("accent"):
         profile["accent"] = config.section("ui", {})["accent"]  # older config value until a profile is saved
+    if profile["skin"] not in SKINS:  # the retired neon skin ("cc")
+        profile["skin"] = DEFAULTS["skin"]
+    if profile["preset"] not in PRESETS and profile["preset"] != "custom":  # a retired neon preset
+        profile["preset"] = "sonance"
+    if profile["preset"] in PRESETS:
+        profile["accent"], profile["accent2"] = PRESETS[profile["preset"]]["accent"], PRESETS[profile["preset"]]["accent2"]
+    for key in ("glow", "glass", "aurora", "grid"):  # the neon look's effects: gone with it
+        profile[key] = False
     return profile
 
 
@@ -46,7 +52,7 @@ def _clean(data: dict) -> dict:
             continue
         if key in ("accent", "accent2"):
             if not isinstance(value, str) or not HEX.match(value):
-                raise ValueError("Colors must look like #39ff14")
+                raise ValueError("Colors must look like #00a3e1")
             p[key] = value.lower()
         elif key == "skin":
             if not isinstance(value, str) or value not in SKINS:

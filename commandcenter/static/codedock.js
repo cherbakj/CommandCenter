@@ -110,7 +110,7 @@
         onclick: () => guarded(() => act("show", { hwnd: d.hwnd })),
       }, nameOf(d)));
       bar.replaceChildren(...[
-        el("span", { class: "panel-label" }, "VS.CODE // CLAUDE"),
+        el("span", { class: "panel-label" }, "VS Code · Claude"),
         ...tabs,
         s.starting ? el("span", { class: "cd-note" }, `Opening ${s.starting}…`) : null,
         s.restoring ? el("span", { class: "cd-note" }, "Docking your VS Code windows again…") : null,

@@ -165,7 +165,7 @@
     CC.wideDialog(
       el("div", { class: "dl-head" },
         el("div", { class: "grow" },
-          el("div", { class: "panel-label" }, r.day === previousWorkday() ? "YESTERDAY // LAST WORKDAY" : "RECAP"),
+          el("div", { class: "panel-label" }, r.day === previousWorkday() ? "Yesterday · last workday" : "RECAP"),
           el("h3", { class: "dl-title" }, dayDate(r.day).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" }))),
         el("div", { class: "actions" },
           el("button", { type: "button", class: "small subtle", "aria-label": "Previous day", onclick: () => recapDialog(shift(-1)) }, "◀"),
@@ -346,7 +346,7 @@
     CC.wideDialog(
       el("div", { class: "mn-head" },
         el("div", { class: "grow" },
-          el("div", { class: "panel-label" }, "MEETING NOTES // ENCRYPTED"),
+          el("div", { class: "panel-label" }, "Meeting notes · encrypted"),
           el("h3", { class: "mn-title" }, st.subject),
           el("div", { class: "muted" }, `${when.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} · ${clock(m.start)}${st.end ? ` – ${clock(st.end)}` : ""}`)),
         el("span", { class: "src mn-enc", title: "Work data: only on this PC, encrypted with your Windows account, never written to Outlook. Stays visible in Privacy mode." }, "Work · encrypted")),

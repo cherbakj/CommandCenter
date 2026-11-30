@@ -1,0 +1,97 @@
+/* The page shell, after Pulse's (pulse-nextjs app/globals.css .dash-shell / .dash-rail / .ph; Joe's call 2026-11-30:
+   "no more gamer layout ... look and feel like a Sonance product"): a rail down the left with the Sonance mark, the
+   COMMS and WORK tabs and you at the foot, and a slim strip on top with the next meeting, Search, Tools, the health
+   light and the window buttons. Both looks use it (Glass and Classic); the colours come from skin-pulse.css and,
+   with Glass, skin-glass.css.
+   🔑 The rail is FIXED to the window's left edge and the body is padded beside it, so the header and the panes keep
+   flowing in the body's column exactly as before (no grid on <body>: modules append toasts and menus there).
+   🔑 The tabs are the same buttons as before (app.js moves, counts and marks them), only laid out down the rail;
+   app.js adds each one's icon and wraps its words in .nav-text (railIcons). Under 1400 px wide, or in a narrow side
+   window, the rail keeps only the icons (the label shows on hover, the counts sit on the icon). */
+:root {
+  --rail-w: 13.6rem;
+  --rail-gap: .65rem;
+}
+@media (max-width: 1399px) { :root { --rail-w: 3.7rem; } }
+
+body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
+
+/* ---- the rail ---- */
+.rail {
+  position: fixed; z-index: 30; top: var(--rail-gap); bottom: var(--rail-gap); left: var(--rail-gap); width: var(--rail-w);
+  display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow);
+}
+.rail-brand { display: flex; align-items: center; gap: .7rem; padding: .95rem .85rem .7rem; flex: none; min-width: 0; }
+.rail-mark { width: 1.6rem; height: auto; flex: none; color: var(--accent); }
+.rail-brand-text { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
+.rail-word { font: 700 .86rem/1.15 var(--font-ui); letter-spacing: .02em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-sub { font: 700 .56rem/1.2 var(--font-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }
+
+:root .rail .navs {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; align-items: stretch; gap: .2rem;
+  padding: .1rem .55rem .8rem; mask-image: none; -webkit-mask-image: none; scrollbar-width: thin;
+}
+:root .rail .nav-group {
+  display: flex; flex-direction: column; align-items: stretch; gap: 1px; padding: 0; margin: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; overflow: visible; min-width: 0;
+}
+.rail .nav-group::before, .rail .nav-group::after { display: none; }
+.rail .nav-group.side-off { display: none; }
+/* Group heading: Pulse .dash-rail-group (tiny, bold, spaced, dim). */
+:root .rail .nav-label {
+  display: block; font: 700 .58rem/1 var(--font-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--dim);
+  background: none; border: 0; padding: 0 .6rem; margin: .95rem 0 .35rem; box-shadow: none;
+}
+:root .rail .nav-group[data-pane="work"] .nav-label { color: var(--dim); background: none; }
+.rail .nav-drop { display: none !important; }  /* the header's fold-up dropdowns: never in the rail */
+/* A tab: Pulse .dash-rail-item (icon, label, count on the right; the open tab tinted Sonance blue). */
+:root .rail .nav-group button[data-tab] {
+  display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 0; margin: 0; padding: .42rem .6rem;
+  font: 500 .8rem/1.35 var(--font-ui); letter-spacing: 0; text-align: left; text-transform: none; white-space: nowrap;
+  color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: .55rem; box-shadow: none;
+  transition: background-color .14s, color .14s, border-color .14s;
+}
+:root .rail .nav-group button[data-tab]:hover { color: var(--text); background: var(--pl-glass-hover); border-color: transparent; }
+:root .rail .nav-group button[data-tab].active {
+  color: var(--accent); border-color: rgb(var(--accent-rgb) / .3);
+  background: linear-gradient(100deg, rgb(var(--accent-rgb) / .16), transparent);
+}
+:root .rail .nav-group button[data-tab]:focus-visible { outline: 2px solid rgb(var(--accent-rgb) / .6); outline-offset: -2px; }
+:root .rail .nav-group button[data-tab].side-off { display: none; }
+.rail .nav-ico { width: 1rem; height: 1rem; flex: none; opacity: .82; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rail button.active .nav-ico, .rail button:hover .nav-ico { opacity: 1; }
+.rail .nav-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+:root .rail .nav-group button[data-tab] .badge { margin-left: auto; flex: none; }
+
+/* You, at the foot (Pulse .dash-rail-foot / .dash-rail-me). */
+.rail-foot { flex: none; display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem .8rem; border-top: 1px solid var(--line); min-width: 0; }
+.rail-foot #profile-slot { display: flex; flex: none; }
+.rail-me { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
+.rail-me-name { font: 600 .76rem/1.2 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail-me-role { font: 500 .64rem/1.2 var(--font-ui); color: var(--dim); white-space: nowrap; }
+.rail-me-name:empty { display: none; }
+
+/* Icons only (under 1400 px, or a narrow side window): the label on hover (title), counts on the icon. */
+@media (max-width: 1399px) {
+  .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
+  .rail-brand-text, .rail .nav-text, .rail-me { display: none; }
+  .rail .navs { padding: .1rem .4rem .8rem; }
+  :root .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
+  :root .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
+  :root .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
+  .rail-foot { justify-content: center; padding: .7rem 0 .8rem; }
+}
+
+/* ---- the top strip: Pulse's pinned page header (.ph), slim ---- */
+:root[data-skin] body > header {
+  margin: var(--rail-gap) var(--rail-gap) 0 0; padding: .35rem .6rem .35rem 1rem; gap: .9rem;
+  min-height: calc(var(--header-h) - .4rem); border-radius: .9rem;
+  background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow);
+}
+:root[data-skin] body > header::after { display: none; }
+body > header #next-meeting { margin-right: auto; }
+body > header .header-right { margin-left: auto; }
+main#workspace { padding-right: calc(var(--rail-gap) - .35rem); }
+main.ws-single .pane-body { padding-left: .35rem; }
+main.ws-split .pane-comms .pane-body { padding-left: .35rem; }

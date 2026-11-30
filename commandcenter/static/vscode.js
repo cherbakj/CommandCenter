@@ -57,7 +57,7 @@
 
       section.append(el("div", { class: "panel vsc-panel" },
         el("div", { class: "panel-head vsc-head" },
-          el("span", { class: "panel-label" }, "VS.CODE // CLAUDE"),
+          el("span", { class: "panel-label" }, "VS Code · Claude"),
           ui.open, ui.claude, ui.window, ui.warn, ui.where,
           el("span", { class: "spacer" }),
           ui.chip, ui.sync, ui.reload, ui.power),

@@ -80,7 +80,7 @@ def main() -> int:
     logo = "data:image/svg+xml;base64," + base64.b64encode((STATIC / "jc-logo.svg").read_bytes()).decode()
     body = body.replace("/static/jc-logo.svg", logo)
     # Preview chip in the logo, and the one-line note under the header.
-    body, n = re.subn(r'(<div class="logo"[^>]*>.*?)(</div>)',
+    body, n = re.subn(r'(<div class="rail-brand"[^>]*>.*?</svg>)()',
                       r'\1<span class="preview-chip" title="This page runs on made-up sample data, with no server">Preview · sample data</span>\2',
                       body, count=1, flags=re.S)
     if not n:

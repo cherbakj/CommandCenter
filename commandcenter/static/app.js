@@ -210,6 +210,47 @@ const PANE_OF = {
 };
 const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal", "donta"], work: ["vscode", "toolkit", "sql", "pulse", "websites", "screenconnect", "meeting", "voice"] };
 const TAB_ID = /^[a-z0-9_-]{1,40}$/i;
+// The rail's tab icons (shell.css; Joe's call 2026-11-30, Pulse's rail): simple 24 px line drawings, built as SVG
+// elements (never markup). A tab without one gets a plain square.
+const NAV_ICONS = {
+  today: ["M3 3h7v9H3z", "M14 3h7v5h-7z", "M14 12h7v9h-7z", "M3 16h7v5H3z"],
+  alerts: ["M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9", "M10.3 21a1.94 1.94 0 0 0 3.4 0"],
+  mail: ["M3 5h18v14H3z", "m3 7 9 6 9-6"],
+  outlook: ["M3 5h18v14H3z", "m3 7 9 6 9-6"],
+  calendar: ["M3 5h18v16H3z", "M16 3v4", "M8 3v4", "M3 11h18"],
+  teams: ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
+  "pulse-feedback": ["M22 12h-6l-2 3h-4l-2-3H2", "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"],
+  personal: ["M20 21a8 8 0 0 0-16 0", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"],
+  donta: ["M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z", "M19 17l.7 1.8 1.8.7-1.8.7L19 22l-.7-1.8-1.8-.7 1.8-.7z"],
+  vscode: ["m16 18 6-6-6-6", "m8 6-6 6 6 6"],
+  toolkit: ["M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"],
+  sql: ["M12 8c4.97 0 9-1.34 9-3s-4.03-3-9-3-9 1.34-9 3 4.03 3 9 3z", "M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5", "M3 12c0 1.66 4 3 9 3s9-1.34 9-3"],
+  pulse: ["M22 12h-4l-3 9L9 3l-3 9H2"],
+  websites: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M2 12h20", "M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"],
+  screenconnect: ["M2 4h20v13H2z", "M8 21h8", "M12 17v4"],
+  meeting: ["m22 8-6 4 6 4V8z", "M2 6h14v12H2z"],
+  voice: ["M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z", "M19 10v2a7 7 0 0 1-14 0v-2", "M12 19v3"],
+};
+// A tab button in the rail: its icon first and its words in .nav-text (hidden when the rail keeps only icons, so the
+// label goes in the tooltip). Badges and anything modules add stay as they are.
+function railIcon(btn) {
+  if (btn.querySelector(":scope > .nav-ico")) return;
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("class", "nav-ico");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of NAV_ICONS[btn.dataset.tab] || ["M5 5h14v14H5z"]) {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  for (const n of [...btn.childNodes]) {
+    if (n.nodeType === Node.TEXT_NODE && n.textContent.trim()) n.replaceWith(el("span", { class: "nav-text" }, n.textContent.trim()));
+  }
+  btn.prepend(svg);
+  if (!btn.title && btn.dataset.label) btn.title = btn.dataset.label;
+}
 // "projects" was the terminal Claude tab; Claude now lives in the VS Code tab.
 const pickTab = (v, d) => (v === "projects" ? "vscode" : typeof v === "string" && TAB_ID.test(v) ? v : d);
 
@@ -500,6 +541,7 @@ const navDropButtons = ["comms", "work"].map((pane) => {
   group.querySelector(".nav-label").after(btn);
   return { pane, group, btn };
 });
+document.querySelectorAll(".nav-group button[data-tab]").forEach(railIcon);
 function navDrops() {
   for (const { pane, group, btn } of navDropButtons) {
     const on = group.querySelector("button[data-tab].active");
@@ -567,8 +609,11 @@ let headerFrame = 0;
 function fitHeader() {
   cancelAnimationFrame(headerFrame);
   headerFrame = requestAnimationFrame(() => {
-    const h = document.querySelector("header"), n = document.querySelector(".navs");
+    const h = document.querySelector("header");
+    // With the rail (shell.css) the tabs aren't in the header: the steps only make the strip itself fit.
+    const n = document.querySelector(".rail") ? h : document.querySelector(".navs");
     for (const step of HEADER_STEPS) {
+      if (n === h && step.includes("nav-collapsed")) continue;
       h.classList.remove("hdr-tight", "hdr-compact", "hdr-snug", "nav-collapsed", "hdr-min", "hdr-none");
       h.classList.add(...step);
       if (n.scrollWidth <= n.clientWidth + 4) break;  // sub-pixel rounding (85% text) read as overflow
@@ -1675,11 +1720,11 @@ function tickClock() {
   const [hm, ampm] = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }).split(" ");
   $("#clock").replaceChildren(hm, el("span", { class: "sec" }, String(now.getSeconds()).padStart(2, "0")),
     ampm ? el("span", { class: "ampm" }, ampm) : "");
-  $("#date-line").textContent = `${now.toLocaleDateString([], { weekday: "long" })} // ${now.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
+  $("#date-line").textContent = `${now.toLocaleDateString([], { weekday: "long" })} · ${now.toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" })}`;
   const weekend = isWeekend(now);
   $(".a-clock .xp")?.classList.toggle("weekend", weekend);
   if (weekend) {
-    $("#xp-label").textContent = "WEEKEND · OFF THE CLOCK";
+    $("#xp-label").textContent = "Weekend";
     $("#xp-pct").textContent = "—";
     $("#xp-fill").style.width = "100%";
     return;
@@ -1688,7 +1733,7 @@ function tickClock() {
   const pct = Math.round(Math.min(1, Math.max(0, (hours - WORKDAY.start) / (WORKDAY.end - WORKDAY.start))) * 100);
   $("#xp-pct").textContent = `${pct}%`;
   const fmt = (h) => new Date(2000, 0, 1, Math.floor(h), Math.round((h % 1) * 60)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  $("#xp-label").textContent = `WORKDAY ${fmt(WORKDAY.start)} – ${fmt(WORKDAY.end)}`;
+  $("#xp-label").textContent = `Workday ${fmt(WORKDAY.start)} – ${fmt(WORKDAY.end)}`;
   $("#xp-fill").style.width = `${pct}%`;
 }
 
@@ -1734,11 +1779,11 @@ function renderWeather(w) {
   const head = (label) => el("div", { class: "weather-head" },
     el("span", { class: "panel-label", title: label }, label), el("span", { class: "spacer" }), weatherToggle(w));
   if (w.error) {
-    panel.replaceChildren(head("ENV.WEATHER"), el("p", { class: "err" }, w.error));
+    panel.replaceChildren(head("Weather"), el("p", { class: "err" }, w.error));
     return;
   }
   panel.replaceChildren(
-    head(`ENV.WEATHER // ${w.location} ${w.zip}`),
+    head(`Weather · ${w.location} ${w.zip}`),
     el("div", { class: "weather-main" },
       el("div", { class: "w-icon" }, w.icon),
       el("div", { class: "w-temp" }, w.temp, el("small", {}, w.unit)),
@@ -3106,7 +3151,8 @@ function renderWindowControls(st) {
   }
 }
 // The frameless window drags by the header's empty parts (never its buttons), and only when not full screen.
-const DRAG_PARTS = "header, header .logo, header .logo *, header .navs, header .nav-group, header .nav-label, header .next-meeting, header .header-right";
+// The empty parts of the top strip, and the rail's brand (where the old logo was), move the window.
+const DRAG_PARTS = "header, header .next-meeting, header .header-right, .rail-brand, .rail-brand *";
 function setDragRegions(on) {
   document.querySelectorAll(DRAG_PARTS).forEach((n) => n.classList.toggle("pywebview-drag-region", on));
 }
@@ -3335,6 +3381,7 @@ window.CC = {
     pane = pane === "comms" || pane === "work" ? pane : PANE_OF[id] || "work";
     const nav = $(`#nav-${pane}`);
     const button = el("button", { "data-tab": id, "data-label": label }, label);
+    railIcon(button);
     const order = TAB_ORDER[pane];
     let ref = null;
     if (order.includes(id)) {

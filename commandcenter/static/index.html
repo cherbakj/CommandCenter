@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-skin="pulse" data-glass>  <!-- the Sonance look (profile.js keeps it in step with the Profile) -->
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,12 +9,18 @@
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/teams.css">
   <link rel="stylesheet" href="/static/splash.css">
-  <link rel="stylesheet" href="/static/skin-pulse.css">  <!-- Profile > Skin > Pulse (only with <html data-skin="pulse">) -->
+  <link rel="stylesheet" href="/static/skin-pulse.css">  <!-- the Sonance look: Pulse's theme (<html data-skin="pulse">) -->
+  <link rel="stylesheet" href="/static/shell.css">       <!-- the left rail and the top strip (Pulse's page shell) -->
+  <link rel="stylesheet" href="/static/skin-glass.css">  <!-- Profile > Look > Glass (<html data-glass>; Classic without it) -->
 </head>
 <body>
   <script src="/static/splash.js"></script>
-  <header>
-    <div class="logo" title="Command Center"><img src="/static/jc-logo.svg" alt="" class="logo-jc" width="32" height="32"><span class="logo-text">COMMAND<span class="slash">//</span>CENTER</span></div>
+  <!-- The rail (Pulse's .dash-rail): the brand, the COMMS and WORK tabs, and you at the foot. -->
+  <aside class="rail" id="rail" aria-label="Command Center">
+    <div class="rail-brand" title="Command Center">
+      <svg class="rail-mark" viewBox="208 110 383 351" aria-hidden="true"><path fill="currentColor" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
+      <span class="rail-brand-text"><span class="rail-word">Command Center</span><span class="rail-sub">Sonance</span></span>
+    </div>
     <div class="navs">
       <nav id="nav-comms" class="nav-group" data-pane="comms" aria-label="Comms: messaging and alerts">
         <span class="nav-label" aria-hidden="true">COMMS</span>
@@ -30,6 +36,12 @@
         <button data-tab="websites" data-label="Websites">Websites</button>
       </nav>
     </div>
+    <div class="rail-foot">
+      <div id="profile-slot"></div>
+      <span class="rail-me"><span class="rail-me-name" id="rail-me-name"></span><span class="rail-me-role">Command Center</span></span>
+    </div>
+  </aside>
+  <header>
     <div id="next-meeting" class="next-meeting" role="group" aria-label="Next meeting" hidden></div>  <!-- nextmeeting.js -->
     <div class="header-right">
       <button id="layout-toggle" class="layout-toggle small subtle" type="button" hidden aria-pressed="true" title="Switch to a single pane">Split</button>
@@ -37,7 +49,6 @@
       <button id="focus-chip" class="focus-chip small subtle" title="Focus mode: only high-priority alerts pop up">Focus</button>
       <div class="status" id="status"></div>
       <div id="privacy-slot"></div>
-      <div id="profile-slot"></div>
       <div class="win-controls" id="win-controls" role="group" aria-label="Window" hidden>
         <button type="button" class="win-btn" id="win-lock" title="Lock Command Center (Windows Hello to get back in)" aria-label="Lock Command Center">🔒&#xFE0E;</button>
         <button type="button" class="win-btn" id="win-restart" title="Restart Command Center" aria-label="Restart Command Center">↻</button>
@@ -60,17 +71,17 @@
           <div class="panel a-now" role="group" aria-label="Time and weather">
             <div class="now-in">
               <div class="a-clock">
-                <div class="panel-label">SYS.TIME</div>
+                <div class="panel-label">Today</div>
                 <div id="clock" class="clock">--:--</div>
                 <div id="date-line" class="date-line"></div>
                 <div class="xp">
-                  <div class="xp-head"><span id="xp-label">WORKDAY PROGRESS</span><span id="xp-pct">0%</span></div>
+                  <div class="xp-head"><span id="xp-label">Workday</span><span id="xp-pct">0%</span></div>
                   <div class="xp-bar"><div id="xp-fill"></div></div>
                 </div>
                 <div id="focus-line" class="focus-line"></div>
               </div>
               <div class="a-weather" id="weather">
-                <div class="panel-label">ENV.WEATHER</div>
+                <div class="panel-label">Weather</div>
                 <div class="muted">Loading weather…</div>
               </div>
             </div>

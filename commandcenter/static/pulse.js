@@ -195,7 +195,7 @@
       `${admin} WITH ADMIN`);
     body.replaceChildren(...[toolbar(), agingBar(),
       el("div", { class: "panel pulse-panel" },
-        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "PULSE // FEEDBACK TICKETS"), counts, adminChip,
+        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Pulse feedback tickets"), counts, adminChip,
           state.loading ? el("span", { class: "muted" }, "refreshing…") : null),
         list)].filter(Boolean));
   }

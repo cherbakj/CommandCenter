@@ -340,7 +340,7 @@
       this.methBody = el("div", { class: "tk-fill" }, el("div", { class: "tk-note" }, "Select an account to see its shipping methods."));
       root.append(el("div", { class: "tk-ship" },
         el("div", { class: "panel tk-p-acct" },
-          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "EDI SHIP MAPPING // ACCOUNTS"), this.acctCount,
+          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "EDI ship mapping · accounts"), this.acctCount,
             el("span", { class: "spacer" }), this.acctFilter,
             el("button", { type: "button", class: "small", onclick: () => this.loadAccounts() }, "Load accounts"),
             el("button", { type: "button", class: "small primary", onclick: () => this.addAccount() }, "+ Add account")),
@@ -351,7 +351,7 @@
             this.methAdd),
           this.methBody),
         el("div", { class: "panel tk-p-sps" },
-          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "SPS LOOKUP // EDI PO → CARRIER → METHOD")),
+          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "SPS lookup · EDI PO → carrier → method")),
           el("div", { class: "tk-inline" }, this.spsInput, el("button", { type: "button", class: "primary", onclick: () => this.lookup() }, "Lookup SPS IDs")),
           this.spsOut)));
     },
@@ -395,7 +395,7 @@
 
     async loadMethods(id) {
       const p = (state.accounts || []).find((x) => x.ACCOUNT_ID === id) || {};
-      this.methHead.textContent = `SHIPPING METHODS // #${id} ${p.ACCOUNT_NAME ?? ""}`;
+      this.methHead.textContent = `Shipping methods · #${id} ${p.ACCOUNT_NAME ?? ""}`;
       this.methAdd.disabled = false;
       this.methBody.replaceChildren(spinner());
       try {
@@ -903,7 +903,7 @@
       this.count = el("span", { class: "chip" }, "—");
       this.body = el("div", { class: "tk-fill" }, el("div", { class: "tk-note" }, "Click Load tree to read the customer rollup tree (dashBoard.rsTreeStructureByUser)."));
       root.append(el("div", { class: "panel tk-p-tree" },
-        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "CUSTOMER TREE // DI_CUST_ROLLUP"), this.count, el("span", { class: "spacer" }),
+        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Customer tree · DI_CUST_ROLLUP"), this.count, el("span", { class: "spacer" }),
           this.sel, this.copyBtn, this.search, el("button", { type: "button", class: "small", onclick: () => this.load(true) }, "Load tree")),
         this.body));
     },
@@ -942,7 +942,7 @@
       this.count = el("span", { class: "chip" }, "—");
       this.body = el("div", { class: "tk-fill" });
       root.append(el("div", { class: "panel tk-p-log" },
-        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "CHANGE LOG // EVERY ATTEMPT, NEWEST FIRST"), this.count,
+        el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Change log · every attempt, newest first"), this.count,
           el("span", { class: "spacer" }), this.select, el("button", { type: "button", class: "small", onclick: () => this.load() }, "↻ Refresh")),
         el("div", { class: "tk-hint" }, "Stored in data/commandcenter.db (table toolkit_changes, append-only). Logi passwords are not recorded."),
         this.body));
@@ -1011,7 +1011,7 @@
       const field = (label, input, hint) => el("div", { class: "tk-field" }, el("label", { class: "field-label" }, label), input, hint ? el("div", { class: "tk-hint" }, hint) : null);
       root.append(el("div", { class: "tk-conn" },
         el("div", { class: "panel" },
-          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "CONNECTION // SQL LOGIN")),
+          el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Connection · SQL login")),
           this.status,
           el("div", { class: "tk-grid2" }, field("Server", this.f.server, "Host name (VPN must be up). Save stores it on this PC and overrides config.yaml toolkit:."), field("Username", this.f.username, "SQL Server login (not Windows auth).")),
           el("div", { class: "tk-grid2" }, field("ODBC driver", this.f.driver),
