@@ -58,9 +58,9 @@
   // element, kept through the bar's rebuilds.
   let keep = null;
   const keepBox = el("input", { type: "checkbox" });
-  const keepSwitch = el("label", { class: "tv-keep", title: "Teams won't go Away while Console is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC." },
+  const keepSwitch = el("label", { class: "tv-keep", title: "Teams won't go Away while Console is open and Windows is unlocked: it keeps the Teams app running in the background and Windows from going idle. Also holds off any screen saver, sleep or inactivity lock timer set on this PC." },
     keepBox, "Stay Available");
-  const keepTitle = "Teams won't go Away while Console is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC.";
+  const keepTitle = "Teams won't go Away while Console is open and Windows is unlocked: it keeps the Teams app running in the background and Windows from going idle. Also holds off any screen saver, sleep or inactivity lock timer set on this PC.";
   const showKeep = () => {
     keepBox.checked = !!keep?.on;
     keepSwitch.title = keepTitle + (keep?.hours_only ? ` Turns itself off at ${keep.work_end} (end of work hours) and back on when they start.` : "");

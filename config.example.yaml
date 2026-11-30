@@ -46,6 +46,9 @@ teams:
                            # display-off, sleep or inactivity lock timer set on this PC. false = off
   keep_available_after_hours: false  # false = the switch turns itself off when work hours end (offhours.work_end) and
                            # back on at the next work start (only if it was this that turned it off). true = leave it be
+  keep_app_running: true   # while Stay Available is on, keep the Teams app running in the background (started as
+                           # Windows' auto-start does, to the tray), since only the app goes by Windows' idle time:
+                           # with it closed, Teams' web views show Away. false = never start it
   # The Teams tab also shows Teams on the web (its own sign-in, data/webview-teams). It goes only to Teams and its
   # sign-in (teams.microsoft.com, teams.cloud.microsoft, login.microsoftonline.com, login.microsoft.com,
   # sonance.okta.com); other pages open in the default browser. Add a host here if the sign-in ever moves:
