@@ -23,7 +23,7 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
   background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow);
 }
 .rail-brand { display: flex; align-items: center; gap: .7rem; padding: .95rem .85rem .7rem; flex: none; min-width: 0; }
-.rail-mark { width: 1.6rem; height: auto; flex: none; color: var(--accent); }
+.rail-mark { width: 2rem; height: auto; flex: none; color: var(--accent); }
 .rail-brand-text { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
 .rail-word { font: 700 1.05rem/1.1 var(--font-ui); letter-spacing: .01em; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-sub { font: 700 .56rem/1.2 var(--font-ui); letter-spacing: .22em; text-transform: uppercase; color: var(--dim); }

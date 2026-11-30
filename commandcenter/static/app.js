@@ -3178,7 +3178,7 @@ async function appExit(path, title, text, verb, doing) {
   if (CC.meetingTab?.inMeeting) text = `A Teams meeting is open in the Meeting tab: this ends it. ${text}`;
   if (!await confirmDialog(title, text, verb)) return;
   const overlay = el("div", { class: "restart-overlay", role: "status", "aria-live": "assertive" },
-    el("div", { class: "restart-box" }, el("img", { class: "restart-mark", src: "/static/jc-logo.svg", alt: "" }), el("div", {}, doing)));
+    el("div", { class: "restart-box" }, el("img", { class: "restart-mark", src: "/static/console-logo.svg", alt: "" }), el("div", {}, doing)));
   document.body.append(overlay);
   try { await api(path, {}); } catch (e) { overlay.remove(); showMessage(verb, e.message); }
 }

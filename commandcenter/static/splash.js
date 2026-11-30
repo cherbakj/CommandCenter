@@ -32,10 +32,12 @@
   };
   const div = (cls, ...kids) => { const n = document.createElement("div"); n.className = cls; kids.forEach((k) => n.append(k)); return n; };
 
-  // ---- the Sonance Beam mark (brand.sonance.com Sonance_Beam_RGB, as Pulse's rail draws it) ----------------
+  // ---- the Sonance Console mark (static/console-logo.svg): a power button whose line is the Sonance Beam ----------
+  // The ring draws itself in, then the Beam fades up through its opening.
   const BEAM = "M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z";
-  const svg = svgEl("svg", { viewBox: "198 100 403 371", class: "sp-mark", "aria-hidden": "true" },
-    svgEl("path", { d: BEAM, class: "sp-mark-fill" }), svgEl("path", { d: BEAM, class: "sp-mark-line", pathLength: "1" }));
+  const svg = svgEl("svg", { viewBox: "0 0 64 64", class: "sp-mark", "aria-hidden": "true" },
+    svgEl("path", { d: "M43 13.95A22 22 0 1 1 21 13.95", class: "sp-mark-line", pathLength: "1" }),
+    svgEl("path", { d: BEAM, transform: "translate(17.81 7) scale(.07407) translate(-208 -110)", class: "sp-mark-fill" }));
 
   const title = div("sp-title", div("sp-brand", "Sonance"), div("sp-name", "Console"));
   const phase = div("sp-phase", "Starting");

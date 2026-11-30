@@ -72,12 +72,12 @@ radial-gradient(46% 38% at 46% 98%,rgb(0 119 165/.30),transparent 72%),radial-gr
 .box{text-align:center;width:min(26rem,90vw);padding:2.2rem 2rem 1.8rem;border-radius:1.25rem;
 background:linear-gradient(180deg,rgb(255 255 255/.055),rgb(255 255 255/0) 38%),rgb(36 42 49/.66);
 box-shadow:inset 0 1px 0 rgb(255 255 255/.16),inset 0 0 0 1px rgb(255 255 255/.07),0 0 0 1px rgb(0 0 0/.35),0 44px 90px -36px rgb(0 0 0/.85)}
-.mark{width:3.6rem;height:auto}.brand{font-size:.62rem;font-weight:700;letter-spacing:.32em;color:#8f999f;margin:1rem 0 .3rem}
+.mark{width:4.2rem;height:auto}.brand{font-size:.62rem;font-weight:700;letter-spacing:.32em;color:#8f999f;margin:1rem 0 .3rem}
 .name{font-size:1.5rem;font-weight:700}#status{min-height:3em;color:#d9d9d6;margin:1rem 0 1.4rem;font-size:.9rem}
 a{display:inline-block;margin:.25rem;padding:.55rem 1.2rem;border:1px solid #00a3e1;background:#00a3e1;color:#fff;
 text-decoration:none;border-radius:7px;font-weight:600;font-size:.85rem}a.quiet{background:transparent;border-color:#424c54;color:#d9d9d6}
 a:hover{opacity:.88}a.quiet:hover{border-color:#00a3e1;color:#00a3e1;opacity:1}</style></head><body><div class="drag pywebview-drag-region"></div><div class="box">
-<svg class="mark" viewBox="208 110 383 351" aria-hidden="true"><path fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
+<svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M43 13.95A22 22 0 1 1 21 13.95" fill="none" stroke="#00a3e1" stroke-width="5.2" stroke-linecap="round"/><path transform="translate(17.81 7) scale(.07407) translate(-208 -110)" fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
 <div class="brand">SONANCE</div><div class="name">Console</div>
 <div id="status">__STATUS__</div>
 <a href="__ACTION__unlock">Unlock</a><a class="quiet" href="__ACTION__minimize">Minimize</a><a class="quiet"
@@ -119,18 +119,33 @@ def _gate_page(status: str) -> str:
     return page.replace("__SPLASH_CSS__", css).replace("__SPLASH_JS__", js)
 
 
-JC_J = [(4, 4), (15, 4), (15, 8), (12.5, 8), (12.5, 23), (8, 28), (2.5, 28), (2.5, 24), (6.5, 24), (8.5, 22), (8.5, 8), (4, 8)]
-JC_C = [(29.5, 4), (20.5, 4), (16.5, 8), (16.5, 24), (20.5, 28), (29.5, 28), (29.5, 24), (22.5, 24), (20.5, 22), (20.5, 10), (22.5, 8), (29.5, 8)]
+# The Sonance Console mark (Joe's call 2026-11-30; static/console-logo.svg): a power button whose line is the Sonance
+# Beam. On a 64-unit grid: the ring's centre and radius, its stroke, the half-width of its opening at the top (degrees),
+# and the Beam's corners (brand.sonance.com Sonance_Beam_RGB, placed by translate(17.81 7) scale(.07407)).
+LOGO_RING = (32, 33, 22)
+LOGO_STROKE = 5.2
+LOGO_GAP = 30
+_BEAM_PTS = [(583.26, 450.92), (514.53, 450.92), (398.52, 198.06), (281.87, 450.92), (215.67, 450.92), (371.09, 118.1),
+             (427.83, 118.1)]
+LOGO_BEAM = [(17.81 + (x - 208) * .07407, 7 + (y - 110) * .07407) for x, y in _BEAM_PTS]
+SONANCE_BLUE = (0, 163, 225, 255)
 
 
 def icon_image(size=256) -> Image.Image:
-    """The JC monogram (same geometry as static/jc-logo.svg): green J, cyan C, on near-black."""
+    """The Sonance Console mark in Sonance blue on a transparent ground (the window, taskbar, tray and .ico)."""
+    import math
     big = size * 4  # draw large and shrink, for smooth edges at tray size
-    img = Image.new("RGBA", (big, big), (5, 7, 13, 255))
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
-    s = big / 32
-    d.polygon([(x * s, y * s) for x, y in JC_J], fill=(57, 255, 20, 255))
-    d.polygon([(x * s, y * s) for x, y in JC_C], fill=(0, 229, 255, 255))
+    s = big / 64
+    cx, cy, r = (v * s for v in LOGO_RING)
+    w = LOGO_STROKE * s
+    box = (cx - r - w / 2, cy - r - w / 2, cx + r + w / 2, cy + r + w / 2)
+    d.arc(box, 270 + LOGO_GAP, 270 - LOGO_GAP + 360, fill=SONANCE_BLUE, width=round(w))  # clockwise, round the bottom
+    for side in (1, -1):  # round ends at the opening
+        ex, ey = cx + side * r * math.sin(math.radians(LOGO_GAP)), cy - r * math.cos(math.radians(LOGO_GAP))
+        d.ellipse((ex - w / 2, ey - w / 2, ex + w / 2, ey + w / 2), fill=SONANCE_BLUE)
+    d.polygon([(x * s, y * s) for x, y in LOGO_BEAM], fill=SONANCE_BLUE)
     return img.resize((size, size), Image.LANCZOS)
 
 
