@@ -179,7 +179,7 @@ class CodeDock(NativeOverlay):
     def _open(self, folder, allow_unsafe: bool) -> dict:
         """Shows the project's VS Code window: docked already, open as a normal window (docked now), or opened."""
         if not self.available():
-            raise ValueError("VS Code docks only in the Command Center desktop app")
+            raise ValueError("VS Code docks only in the Console desktop app")
         path = projects._known(folder)
         projects.check_safe(path, allow_unsafe)
         exe = self._check_exe()
@@ -229,7 +229,7 @@ class CodeDock(NativeOverlay):
 
     def _dock_running(self, hwnd) -> dict:
         if not self.available():
-            raise ValueError("VS Code docks only in the Command Center desktop app")
+            raise ValueError("VS Code docks only in the Console desktop app")
         self._check_exe()
         match = next(((h, pid) for h, pid in code_windows() if h == hwnd), None)
         if not match:
@@ -339,7 +339,7 @@ class CodeDock(NativeOverlay):
             self.panel = self._new_panel()
             # The window is being destroyed: the panel's WM_DESTROY comes before its children are destroyed.
             self.panel.HandleDestroyed += lambda *_: self.release_all(
-                "Command Center window closing", minimize=getattr(self.app, "restarting", False), remember=True)
+                "Console window closing", minimize=getattr(self.app, "restarting", False), remember=True)
             self.panel.Resize += lambda *_: self._fit()
             self._watch_clicks(int(self.panel.Handle.ToInt64()))
         return self.panel

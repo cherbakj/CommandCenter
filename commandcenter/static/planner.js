@@ -330,7 +330,7 @@
       const on = el("input", { type: "checkbox", title: "Show on the calendar", "aria-label": `Show ${c.name}` });
       on.checked = !!c.enabled;
       on.addEventListener("change", () => guarded(async () => { await api("/api/feeds/update", { id: c.id, enabled: on.checked }); await refreshList(); }));
-      const level = detailSelect(c.detail, { class: "pl-detail", title: "How much of each event Command Center keeps and shows", "aria-label": `Detail level for ${c.name}` });
+      const level = detailSelect(c.detail, { class: "pl-detail", title: "How much of each event Console keeps and shows", "aria-label": `Detail level for ${c.name}` });
       level.addEventListener("change", () => guarded(async () => { await api("/api/feeds/update", { id: c.id, detail: level.value }); await refreshList(); }));
       return el("li", {},
         swatch,
@@ -340,7 +340,7 @@
         level,
         el("label", { class: "pl-check" }, on, "Show"),
         el("button", { type: "button", class: "small subtle", onclick: () => guarded(async () => {
-          if (!await CC.confirmDialog("Remove calendar", `Remove "${c.name}" from Command Center? (Nothing changes in the calendar itself.)`, "Remove")) return calendarsDialog();
+          if (!await CC.confirmDialog("Remove calendar", `Remove "${c.name}" from Console? (Nothing changes in the calendar itself.)`, "Remove")) return calendarsDialog();
           await api("/api/feeds/delete", { id: c.id });
           await refreshList(true);
           calendarsDialog();
@@ -365,7 +365,7 @@
     });
     fill();
     CC.wideDialog(el("h3", {}, "Overlay calendars"),
-      el("p", { class: "muted" }, "Read-only: Command Center only reads these calendars. Nothing is added to them or copied to Outlook. Links are kept in your personal vault (your passphrase); events stay in memory, reduced to the detail level you pick."),
+      el("p", { class: "muted" }, "Read-only: Console only reads these calendars. Nothing is added to them or copied to Outlook. Links are kept in your personal vault (your passphrase); events stay in memory, reduced to the detail level you pick."),
       list,
       el("div", { class: "panel-label gap" }, "Add a calendar"),
       el("div", { class: "pl-cal-add" },

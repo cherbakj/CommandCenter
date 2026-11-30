@@ -43,7 +43,7 @@ log = logging.getLogger(__name__)
 
 GRACE = 15          # s for a normal quit before forcing
 CALL_TIMEOUT = 4    # s for each Win32 call on a docked window (its old parent may be hung)
-TASK_TITLE = "Force quit Command Center"
+TASK_TITLE = "Force quit Sonance Console"
 SYNCHRONIZE, PROCESS_TERMINATE = 0x00100000, 0x0001
 OVERLAPPED = (win32con.WS_CAPTION | win32con.WS_THICKFRAME | win32con.WS_SYSMENU | win32con.WS_MINIMIZEBOX
               | win32con.WS_MAXIMIZEBOX)
@@ -73,7 +73,7 @@ def register_jump_list(app_id: str, icon: str):
             link.SetArguments("-m commandcenter kill")
             link.SetWorkingDirectory(str(config.ROOT))
             link.SetIconLocation(icon, 0)
-            link.SetDescription("Ends Command Center even if it isn't responding; docked VS Code and SSMS stay open")
+            link.SetDescription("Ends Console even if it isn't responding; docked VS Code and SSMS stay open")
             store = link.QueryInterface(propsys.IID_IPropertyStore)
             store.SetValue(pscon.PKEY_Title, propsys.PROPVARIANTType(TASK_TITLE))
             store.Commit()
@@ -293,16 +293,16 @@ def main(confirm: bool = True) -> int:
     port = security.port()
     running = find_running(port)
     if not running:
-        _box("Command Center isn't running.\n\nIf a Command Center window is still on screen, end it in Task Manager.",
+        _box("Console isn't running.\n\nIf a Console window is still on screen, end it in Task Manager.",
              win32con.MB_ICONINFORMATION) if confirm else None
         return 1
-    if confirm and _box("Force quit Command Center?\n\nIt closes even if it isn't responding. Docked VS Code and SSMS "
-                        "windows stay open as normal windows; unsaved Command Center text is lost.",
+    if confirm and _box("Force quit Sonance Console?\n\nIt closes even if it isn't responding. Docked VS Code and SSMS "
+                        "windows stay open as normal windows; unsaved Console text is lost.",
                         win32con.MB_YESNO | win32con.MB_ICONWARNING | win32con.MB_DEFBUTTON2) != win32con.IDYES:
         return 1
     r = force_quit(running, port)
     if not r["ended"]:
-        _box("Command Center couldn't be ended. Use Task Manager (Details: pythonw.exe).", win32con.MB_ICONERROR)
+        _box("Console couldn't be ended. Use Task Manager (Details: pythonw.exe).", win32con.MB_ICONERROR)
         return 2
     if not confirm:
         return 0

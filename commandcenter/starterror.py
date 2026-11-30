@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPORT = ROOT / "data" / "last-start-error.txt"
 LOG = ROOT / "data" / "commandcenter.log"
-TITLE = "Command Center"
+TITLE = "Sonance Console"
 SECTIONS = ("WHAT WENT WRONG", "HOW TO FIX IT", "WHILE IT'S DOWN", "DETAILS")
 PLACE = None  # None: the middle of the screen
 NO_WINDOW = 0x08000000
@@ -70,19 +70,19 @@ def _code_mistake(place: str, changed: dict) -> tuple[str, list]:
     file = place.split(",")[0]
     if file in changed:
         return (f"The program has a mistake in {place}. That file has changes that haven't been committed, so this is "
-                "very likely work in progress: an edit that wasn't finished when Command Center started."), [
-            "If Claude is working on Command Center right now, wait for it to finish, or press Copy details and paste "
+                "very likely work in progress: an edit that wasn't finished when Console started."), [
+            "If Claude is working on Console right now, wait for it to finish, or press Copy details and paste "
             "this into that chat so it can fix it.",
             "Then press Try again.",
-            "To get going sooner, and only if nothing is working on it: in the Command Center folder run "
+            "To get going sooner, and only if nothing is working on it: in the CommandCenter folder run "
             "git stash push -u, then press Try again. That sets all uncommitted changes aside without losing them "
             "(git stash pop brings them back).",
         ]
     return (f"The program has a mistake in {place}. That file has no uncommitted changes, so the mistake is in the code "
             "as last committed."), [
-        "Press Copy details and paste this into a Claude session in the Command Center folder so it can fix it.",
+        "Press Copy details and paste this into a Claude session in the CommandCenter folder so it can fix it.",
         "Then press Try again.",
-        "To get going sooner: git log --oneline in the Command Center folder lists the latest changes, and git revert "
+        "To get going sooner: git log --oneline in the CommandCenter folder lists the latest changes, and git revert "
         "<hash> undoes one. Then press Try again.",
     ]
 
@@ -108,34 +108,34 @@ def diagnose(exc, tb, changed: dict) -> tuple[str, list]:
         name = (exc.name or "").split(".")[0]
         if "DLL load failed" in str(exc):
             return f"A part of the program's Python packages ({name or 'see DETAILS'}) couldn't load.", [
-                "Repair the packages: in the Command Center folder run "
+                "Repair the packages: in the CommandCenter folder run "
                 ".venv\\Scripts\\python.exe -m pip install -r requirements.lock",
                 "If that doesn't help, check whether Cylance quarantined a file from the .venv folder.",
                 again,
             ]
         if isinstance(exc, ModuleNotFoundError) and name and name != "commandcenter":
             return f"A Python package the program needs isn't installed: {name}.", [
-                "Install what's missing: in the Command Center folder run "
+                "Install what's missing: in the CommandCenter folder run "
                 ".venv\\Scripts\\python.exe -m pip install -r requirements.lock",
                 again,
             ]
         return _code_mistake(place, changed) if place else (f"Part of the program couldn't be loaded: {exc}", [
-            "Press Copy details and paste this into a Claude session in the Command Center folder.", again])
+            "Press Copy details and paste this into a Claude session in the CommandCenter folder.", again])
     if module.startswith(("webview", "System", "Microsoft")) or "\\webview\\" in frames or "\\clr_loader\\" in frames:
         return "The part that draws the window (Microsoft Edge WebView2, through pywebview) failed.", [
             "Restart the PC if it has been up a long time, then press Try again.",
             "If it still fails, repair Microsoft Edge WebView2 Runtime under Windows Settings > Apps > Installed apps.",
-            "If it still fails, press Copy details and paste this into a Claude session in the Command Center folder.",
+            "If it still fails, press Copy details and paste this into a Claude session in the CommandCenter folder.",
         ]
     if module == "sqlite3":
         if "locked" in str(exc).lower():
-            return "Its database in the data folder is locked, probably by another copy of Command Center.", [
+            return "Its database in the data folder is locked, probably by another copy of Console.", [
                 "In Task Manager, look for pythonw.exe left running. Use Force quit on the taskbar, or end it there.",
                 again,
             ]
         return "Its database in the data folder can't be read and may be damaged.", [
             "Don't delete anything yet: it holds your alerts and settings.",
-            "Press Copy details and paste this into a Claude session in the Command Center folder.",
+            "Press Copy details and paste this into a Claude session in the CommandCenter folder.",
         ]
     if isinstance(exc, PermissionError):
         target = _rel(exc.filename) if exc.filename else "a file it needs"
@@ -151,7 +151,7 @@ def diagnose(exc, tb, changed: dict) -> tuple[str, list]:
     what = f"Something unexpected went wrong ({type(exc).__name__})"
     return f"{what} in {place}." if place else f"{what}.", [
         "Press Try again: if it was a passing problem, that's all it needs.",
-        "If it happens again, press Copy details and paste this into a Claude session in the Command Center folder. "
+        "If it happens again, press Copy details and paste this into a Claude session in the CommandCenter folder. "
         "The end of the log under DETAILS may also show what led up to it.",
     ]
 
@@ -174,7 +174,7 @@ def build(exc, tb, started=False, changed=None) -> str:
     commit = _git("log", "-1", "--format=%h %cd %s", "--date=format:%Y-%m-%d %H:%M") or "(unknown)"
     stashes = _git("stash", "list").splitlines()
     return "\n".join([
-        "Command Center stopped unexpectedly" if started else "Command Center couldn't start",
+        "Console stopped unexpectedly" if started else "Console couldn't start",
         "",
         "WHAT WENT WRONG",
         what,
@@ -212,7 +212,7 @@ def report(started=False):
     """Call from an except block: logs it, saves the report, puts up the screen and returns, so the caller can exit."""
     etype, exc, tb = sys.exc_info()
     if logging.getLogger().handlers:
-        logging.exception("Command Center %s", "stopped unexpectedly" if started else "couldn't start")
+        logging.exception("Console %s", "stopped unexpectedly" if started else "couldn't start")
     try:
         text = build(exc, tb, started)
     except Exception as e:  # the report itself must never hide the failure

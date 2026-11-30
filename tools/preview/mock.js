@@ -517,7 +517,7 @@
   const json = (data, status = 200, wait = 40) => new Promise((resolve) => setTimeout(() => resolve(new Response(JSON.stringify(data ?? {}), {
     status, headers: { "Content-Type": "application/json" } })), wait));
   const fail = (status, error) => json({ error }, status);
-  const DESKTOP_ONLY = "That works only in the Command Center desktop app (this is a preview with sample data).";
+  const DESKTOP_ONLY = "That works only in the Console desktop app (this is a preview with sample data).";
   const hostOf = (u) => { try { return new URL(u).host || u; } catch { return String(u); } };
 
   function toast(text) {
@@ -558,7 +558,7 @@
         { id: "outlook", name: "Outlook", state: "ok", text: "Read just now." },
         { id: "teams", name: "Teams reader", state: "ok", text: "Read 1 min ago." },
         { id: "pulse", name: "Pulse tickets", state: "ok", text: "Read 2 min ago." },
-        { id: "spam", name: "Spam blocks", state: "ok", text: "Outlook rules saved: blocks work with Command Center closed too." },
+        { id: "spam", name: "Spam blocks", state: "ok", text: "Outlook rules saved: blocks work with Console closed too." },
         { id: "jobs", name: "Background jobs", state: "ok", text: "All running." }] });
       case "/alerts": return json({ alerts: (q.get("unread_only") === "true" ? alerts.filter((a) => !a.read) : alerts).slice().sort((a, b) => b.ts.localeCompare(a.ts)), unread: unreadAlerts() });
       case "/today": return json(todayData(), 200, 120);
@@ -607,7 +607,7 @@
         activity: Object.values(T).map((m) => ({ id: m.id, subject: m.subject, received: m.received, unread: m.unread })) });
       case "/projects": return json({ projects });
       case "/vscode/status": return json({ status: "stopped", detail: "", log: [], mirror: null });
-      case "/vscode/url": return fail(409, `VS Code web runs only in the Command Center desktop app. ${DESKTOP_ONLY}`);
+      case "/vscode/url": return fail(409, `VS Code web runs only in the Console desktop app. ${DESKTOP_ONLY}`);
       case "/pulse/status": return json(pulseStatus());
       case "/pulse/summary": return json(pulseSummary());
       case "/pulse/tickets": {
@@ -757,7 +757,7 @@
         return json({ unblocked: true, moved_back: 1 }); }
       case "/spam/unblock": blocks = blocks.filter((x) => x.id !== b.id); return json({ ok: true });
       case "/spam/sync": return json({ ok: true });
-      case "/vscode/start": case "/vscode/sync": case "/vscode/claude": return fail(409, `VS Code web runs only in the Command Center desktop app. ${DESKTOP_ONLY}`);
+      case "/vscode/start": case "/vscode/sync": case "/vscode/claude": return fail(409, `VS Code web runs only in the Console desktop app. ${DESKTOP_ONLY}`);
       case "/vscode/stop": return json({ status: "stopped" });
       case "/projects/launch": case "/projects/new": case "/app/restart": case "/app/quit": case "/session/lock":
       case "/window/fullscreen": case "/window/minimize": case "/window/hide": return fail(409, DESKTOP_ONLY);

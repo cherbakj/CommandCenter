@@ -890,7 +890,7 @@ class MeetingView(TeamsView):
             if not web:
                 raise ValueError("not a Teams meeting link")
             if not self.app.unlocked or self.app.lock_showing:
-                raise ValueError("Command Center is locked")
+                raise ValueError("Console is locked")
             app = web.replace("https://teams.microsoft.com/_#/l/", "https://teams.microsoft.com/l/", 1)
             self.meeting = {"link": web, "app": app, "at": time.time()}
             self.action("web", "navigate", web)

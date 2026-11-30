@@ -245,7 +245,7 @@ def _run(s: dict, password: str, sql: str, params, check_privileges=False) -> li
                 cur.execute(PRIVILEGE_SQL)
                 row = cur.fetchone()
                 if row is None or any(row):
-                    raise PermissionError("This login can change data or has admin rights. Command Center only "
+                    raise PermissionError("This login can change data or has admin rights. Console only "
                                           "accepts the read-only commandcenter_ro login (see 'Setup SQL').")
             cur.execute(sql, params)
             names = [c.name for c in cur.description]

@@ -29,7 +29,7 @@ body { background: var(--bg); }
 
 /* VS Code tab: say up front that the editor needs the desktop app. */
 #tab-vscode .vsc-msg::before {
-  content: "Preview: VS Code and Claude Code run only in the Command Center desktop app.";
+  content: "Preview: VS Code and Claude Code run only in the Console desktop app.";
   display: block; margin-bottom: .8rem; padding: .45rem .7rem; border-radius: var(--r-card);
   font: 600 .82rem/1.4 var(--font-ui); color: var(--amber);
   border: 1px solid rgb(var(--amber-rgb) / .4); background: rgb(var(--amber-rgb) / .07);

@@ -58,9 +58,9 @@
   // element, kept through the bar's rebuilds.
   let keep = null;
   const keepBox = el("input", { type: "checkbox" });
-  const keepSwitch = el("label", { class: "tv-keep", title: "Teams won't go Away while Command Center is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC." },
+  const keepSwitch = el("label", { class: "tv-keep", title: "Teams won't go Away while Console is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC." },
     keepBox, "Stay Available");
-  const keepTitle = "Teams won't go Away while Command Center is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC.";
+  const keepTitle = "Teams won't go Away while Console is open and Windows is unlocked. Also holds off any screen saver, sleep or inactivity lock timer set on this PC.";
   const showKeep = () => {
     keepBox.checked = !!keep?.on;
     keepSwitch.title = keepTitle + (keep?.hours_only ? ` Turns itself off at ${keep.work_end} (end of work hours) and back on when they start.` : "");
@@ -75,7 +75,7 @@
   setInterval(() => { if (!document.hidden) loadKeep(); }, 60000);
   const setKeep = (on) => guarded(async () => {
     keep = await api("/api/teams/keep-available", { on });
-    toast(on ? "Stay Available on: Teams won't go Away while Command Center is open and Windows is unlocked"
+    toast(on ? "Stay Available on: Teams won't go Away while Console is open and Windows is unlocked"
       : "Stay Available off: Teams can go Away after about 5 minutes with no input");
   }).then(showKeep);  // what the server holds, if it refused
   keepBox.addEventListener("change", () => setKeep(keepBox.checked));

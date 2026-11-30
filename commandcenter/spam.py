@@ -506,7 +506,7 @@ def _sync_rules(senders, phrases, exceptions, force=False) -> dict:
                     "error": f"{unreadable} of your own Outlook rules can't be read correctly by the interface Command "
                              "Center uses (a \"from\" or \"sent to\" person comes back without the address, typical of "
                              "rules made in Outlook on the web). Saving rules from here would rewrite those broken, so "
-                             "Command Center doesn't touch your rules."}
+                             "Console doesn't touch your rules."}
     changed = force
     wanted = {RULE_SENDERS: ("Address", senders), RULE_SUBJECTS: ("Text", phrases)}
     for name in OUR_RULES:  # deletions first (indexes shift), each found again by name right before
@@ -584,7 +584,7 @@ async def sync() -> dict:
     try:
         status = await outlook.call(_sync_rules, senders, phrases, _exceptions(), rule_status().get("ok") is False)
     except outlook.OutlookClosed:
-        status = {"ok": False, "error": "Outlook is closed, so the Outlook rule wasn't saved. Command Center still "
+        status = {"ok": False, "error": "Outlook is closed, so the Outlook rule wasn't saved. Console still "
                                         "hides this mail; press Retry once Outlook is open."}
     except Refused as e:
         status = {"ok": False, "error": str(e)}

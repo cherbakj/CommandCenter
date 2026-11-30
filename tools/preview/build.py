@@ -97,7 +97,7 @@ def main() -> int:
     mock = (HERE / "mock.js").read_text(encoding="utf-8")
     js = "\n".join(f"<script>/* ---- {n} ---- */\n{safe_script(scrub(read(n)))}\n</script>" for n in scripts)
 
-    page = f"""<title>Command Center</title>
+    page = f"""<title>Sonance Console</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="{FONTS}">

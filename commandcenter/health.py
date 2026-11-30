@@ -85,7 +85,7 @@ STARTING = 180  # seconds after a start in which "not read yet" is expected, not
 def _not_yet(id, name) -> dict:
     if time.monotonic() - _STARTED < STARTING:
         return _check(id, name, "note", "Starting: the first read is on its way.")
-    return _check(id, name, "warn", "Not read yet since Command Center started.")
+    return _check(id, name, "warn", "Not read yet since Console started.")
 
 
 def _outlook() -> dict:
@@ -98,7 +98,7 @@ def _outlook() -> dict:
         if st.get("error") == "Outlook is closed":
             return _check("outlook", "Outlook", "bad", "Outlook is closed: no mail, calendar or meeting alerts.", "Open Outlook.")
         return _check("outlook", "Outlook", "bad", f"The last read failed ({_ago(age)}).",
-                      "It's retried every minute. If it keeps failing, restart Outlook, then Command Center.")
+                      "It's retried every minute. If it keeps failing, restart Outlook, then Console.")
     if age is not None and age > poll * 5 + 2:
         return _check("outlook", "Outlook", "warn", f"Last read {_ago(age)}; it normally reads every {round(poll)} min.",
                       "Outlook may be busy or stuck. If this stays, restart Outlook.")
@@ -125,7 +125,7 @@ def _teams() -> dict:
         return _not_yet("teams", "Teams reader")
     if age > poll * 4 + 3:
         return _check("teams", "Teams reader", "warn", f"Last read {_ago(age)}; it normally reads every {poll} min.",
-                      "The background browser may be stuck. Restarting Command Center starts it afresh.")
+                      "The background browser may be stuck. Restarting Console starts it afresh.")
     details = "" if st.get("details", "ok") == "ok" else " (counts only: chat details unavailable)"
     return _check("teams", "Teams reader", "ok", f"Read {_ago(age)}{details}.")
 
@@ -163,13 +163,13 @@ def _spam() -> dict:
     if st.get("ok") is None:
         return _check("spam", "Spam blocks", "off", "Nothing blocked yet.")
     if st.get("ok"):
-        return _check("spam", "Spam blocks", "ok", "Outlook rules saved: blocks work with Command Center closed too.")
+        return _check("spam", "Spam blocks", "ok", "Outlook rules saved: blocks work with Console closed too.")
     if st.get("unsupported"):
         return _check("spam", "Spam blocks", "note",
-                      "Enforced by Command Center while it runs, not by an Outlook rule (your mailbox's own rules can't be "
-                      "saved from here safely).", "For blocks with Command Center closed, add them to Outlook's Blocked "
+                      "Enforced by Console while it runs, not by an Outlook rule (your mailbox's own rules can't be "
+                      "saved from here safely).", "For blocks with Console closed, add them to Outlook's Blocked "
                       "Senders: Spam blocks has the list.", "spam")
-    return _check("spam", "Spam blocks", "warn", "The Outlook rule wasn't saved, so blocks work only while Command Center runs.",
+    return _check("spam", "Spam blocks", "warn", "The Outlook rule wasn't saved, so blocks work only while Console runs.",
                   "Open Spam blocks for the reason and Retry.", "spam")
 
 
@@ -214,7 +214,7 @@ def _jobs() -> dict:
         return _check("jobs", "Background jobs", "ok", "All running.")
     names = ", ".join(sorted(_stopped))
     return _check("jobs", "Background jobs", "bad", f"Stopped: {names}. What they do (alerts, reads) has stopped too.",
-                  "Restart Command Center. The log has the details.")
+                  "Restart Console. The log has the details.")
 
 
 def _logged_errors() -> dict:

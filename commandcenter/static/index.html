@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Command Center</title>
+  <title>Sonance Console</title>
   <link rel="icon" href="/static/icon.ico">
   <link rel="stylesheet" href="/static/fonts.css">  <!-- local font files (no Google Fonts requests) -->
   <link rel="stylesheet" href="/static/style.css">
@@ -16,10 +16,10 @@
 <body>
   <script src="/static/splash.js"></script>
   <!-- The rail (Pulse's .dash-rail): the brand, the COMMS and WORK tabs, and you at the foot. -->
-  <aside class="rail" id="rail" aria-label="Command Center">
-    <div class="rail-brand" title="Command Center">
+  <aside class="rail" id="rail" aria-label="Sonance Console">
+    <div class="rail-brand" title="Sonance Console">
       <svg class="rail-mark" viewBox="208 110 383 351" aria-hidden="true"><path fill="currentColor" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
-      <span class="rail-brand-text"><span class="rail-word">Command Center</span><span class="rail-sub">Sonance</span></span>
+      <span class="rail-brand-text"><span class="rail-sub">Sonance</span><span class="rail-word">Console</span></span>
     </div>
     <div class="navs">
       <nav id="nav-comms" class="nav-group" data-pane="comms" aria-label="Comms: messaging and alerts">
@@ -38,7 +38,7 @@
     </div>
     <div class="rail-foot">
       <div id="profile-slot"></div>
-      <span class="rail-me"><span class="rail-me-name" id="rail-me-name"></span><span class="rail-me-role">Command Center</span></span>
+      <span class="rail-me"><span class="rail-me-name" id="rail-me-name"></span><span class="rail-me-role">Sonance Console</span></span>
     </div>
   </aside>
   <header>
@@ -50,11 +50,11 @@
       <div class="status" id="status"></div>
       <div id="privacy-slot"></div>
       <div class="win-controls" id="win-controls" role="group" aria-label="Window" hidden>
-        <button type="button" class="win-btn" id="win-lock" title="Lock Command Center (Windows Hello to get back in)" aria-label="Lock Command Center">🔒&#xFE0E;</button>
-        <button type="button" class="win-btn" id="win-restart" title="Restart Command Center" aria-label="Restart Command Center">↻</button>
+        <button type="button" class="win-btn" id="win-lock" title="Lock Console (Windows Hello to get back in)" aria-label="Lock Console">🔒&#xFE0E;</button>
+        <button type="button" class="win-btn" id="win-restart" title="Restart Console" aria-label="Restart Console">↻</button>
         <button type="button" class="win-btn" id="win-min" title="Minimize" aria-label="Minimize window">—</button>
         <button type="button" class="win-btn" id="win-full" title="Full screen (F11)" aria-label="Toggle full screen" aria-pressed="false">⛶</button>
-        <button type="button" class="win-btn win-close" id="win-power" title="Close Command Center" aria-label="Close Command Center">⏻</button>
+        <button type="button" class="win-btn win-close" id="win-power" title="Close Console" aria-label="Close Console">⏻</button>
       </div>
     </div>
   </header>

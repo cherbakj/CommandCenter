@@ -38,7 +38,7 @@ def _toast(title: str, body: str):
         from windows_toasts import Toast, WindowsToaster
 
         if _toaster is None:
-            _toaster = WindowsToaster("Command Center")
+            _toaster = WindowsToaster("Sonance Console")
         toast = Toast([title, body[:250]] if body else [title])
         toast.on_activated = lambda _: open_dashboard()
         _toaster.show_toast(toast)

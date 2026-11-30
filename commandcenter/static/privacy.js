@@ -441,7 +441,7 @@
     panelOpen = true;
     CC.wideDialog(
       el("h3", {}, "Privacy & Data"),
-      el("p", { class: "muted pv-intro" }, "Everything Command Center reads and keeps, on this PC only. Work data is protected by your Windows account (DPAPI). ",
+      el("p", { class: "muted pv-intro" }, "Everything Console reads and keeps, on this PC only. Work data is protected by your Windows account (DPAPI). ",
         "Personal data is in your personal vault, which only your own passphrase opens. Privacy mode (eye icon, Ctrl+Shift+P) hides all personal items at once."),
       vaultCard(data.vault),
       el("div", { class: "panel-label gap" }, `Personal (${personal.length})`),
@@ -449,11 +449,11 @@
       el("div", { class: "panel-label gap" }, `Work (${work.length})`),
       el("div", { class: "pv-grid" }, work.map(itemCard)),
       data.settings.stay_unlocked_today
-        ? el("p", { class: "pv-note" }, "Unlocked for the day: the vault stays unlocked until midnight, through Windows lock, sleep and Command Center's Lock (Windows Hello still guards Command Center). Use Lock vault or Privacy mode to lock it sooner.")
+        ? el("p", { class: "pv-note" }, "Unlocked for the day: the vault stays unlocked until midnight, through Windows lock, sleep and Console's Lock (Windows Hello still guards Console). Use Lock vault or Privacy mode to lock it sooner.")
         : el("p", { class: "pv-note" }, "Lock the vault (or use Privacy mode) before leaving the PC unlocked; it also locks on sleep/hibernate."),
       el("p", { class: "muted pv-foot" }, data.settings.stay_unlocked_today
         ? `Vault auto-lock: at midnight${data.settings.auto_lock_minutes ? `, ${data.settings.auto_lock_minutes} min after unlocking` : ""}, on restart and in Privacy mode. Settings: privacy: in config.yaml.`
-        : [`Vault auto-lock: when Command Center locks${data.settings.lock_on_windows_lock ? ", when Windows locks" : ""}`,
+        : [`Vault auto-lock: when Console locks${data.settings.lock_on_windows_lock ? ", when Windows locks" : ""}`,
           data.settings.auto_lock_minutes ? `, ${data.settings.auto_lock_minutes} min after unlocking` : "", ", on sleep / hibernate, on restart and in Privacy mode. Settings: privacy: in config.yaml."].join("")),
       el("div", { class: "row" }, el("button", { value: "cancel", class: "subtle" }, "Close")));
   }

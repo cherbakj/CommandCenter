@@ -40,7 +40,9 @@ from .websites import WebsiteView
 
 log = logging.getLogger(__name__)
 APP_ID = "Sonance.CommandCenter"
-TITLE = "Command Center"
+TITLE = "Sonance Console"
+# The name before the rebrand (Joe's call 2026-11-30): shortcuts still named this are renamed at the next start.
+OLD_TITLES = ("Command Center",)
 QUIT_DEADLINE = 45  # s from Quit / Restart to the process ending, whatever hangs (Restart's new copy waits 60 s)
 
 
@@ -61,7 +63,7 @@ ICON_PATH = Path(__file__).parent / "static" / "icon.ico"
 # (No pywebview js_api: its dispatcher lets page JS reach any attribute path on the exposed object.)
 ACTION_URL = "https://commandcenter.invalid/"
 
-LOCK_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Command Center</title><style>
+LOCK_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Sonance Console</title><style>
 html,body{margin:0;height:100%;color:#fff;font:16px Montserrat,"Segoe UI",sans-serif}
 html{background:#11171d}body{display:grid;place-items:center;background:
 radial-gradient(38% 42% at 18% 6%,rgb(0 163 225/.30),transparent 72%),radial-gradient(34% 40% at 92% 22%,rgb(0 178 169/.22),transparent 72%),
@@ -76,7 +78,7 @@ a{display:inline-block;margin:.25rem;padding:.55rem 1.2rem;border:1px solid #00a
 text-decoration:none;border-radius:7px;font-weight:600;font-size:.85rem}a.quiet{background:transparent;border-color:#424c54;color:#d9d9d6}
 a:hover{opacity:.88}a.quiet:hover{border-color:#00a3e1;color:#00a3e1;opacity:1}</style></head><body><div class="drag pywebview-drag-region"></div><div class="box">
 <svg class="mark" viewBox="208 110 383 351" aria-hidden="true"><path fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
-<div class="brand">SONANCE</div><div class="name">Command Center</div>
+<div class="brand">SONANCE</div><div class="name">Console</div>
 <div id="status">__STATUS__</div>
 <a href="__ACTION__unlock">Unlock</a><a class="quiet" href="__ACTION__minimize">Minimize</a><a class="quiet"
 href="__ACTION__quit">Quit</a>
@@ -89,7 +91,7 @@ def _lock_page(status: str) -> str:
 
 # The start-up page: the launch screen's Sonance mark (splash.js / splash.css inlined, gate mode) with the status
 # under it. Theme tokens are style.css's defaults (the Profile's colors live in the dashboard).
-GATE_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Command Center</title><style>
+GATE_HTML = """<!doctype html><html><head><meta charset="utf-8"><title>Sonance Console</title><style>
 :root{--bg:#11171d;--accent:#00a3e1;--accent-rgb:0 163 225;--accent-2:#00b2a9;--accent-2-rgb:0 178 169;
 --amber:#e8b84b;--amber-rgb:232 184 75;--text:#fff;--muted:#d9d9d6;
 --font-display:Montserrat,"Segoe UI",sans-serif;--font-ui:Montserrat,"Segoe UI",sans-serif}
@@ -795,7 +797,7 @@ class DesktopApp:
         views): the view checks the link (siteview.teams_web_link) and goes there, the main window comes forward and
         its page shows the Teams tab. The page call carries no data from the link."""
         if not self.window or not self.unlocked or self.lock_showing or self.quitting:
-            raise ValueError("Command Center is locked")
+            raise ValueError("Console is locked")
         if kind == "meeting":  # Join from the side window: the meeting in the main window's Meeting tab
             result = self.meeting.handle_action({"action": "meeting", "link": link})
             self.show()
@@ -956,7 +958,7 @@ class DesktopApp:
                     win32gui.SetForegroundWindow(hwnd)
                 except Exception:
                     pass
-                ok, detail = security.verify_user(hwnd, "Unlock Command Center", self._cancel)
+                ok, detail = security.verify_user(hwnd, "Unlock Sonance Console", self._cancel)
             else:
                 ok, detail = True, "unlock_on_start is off"
             if ok and not self.quitting:
@@ -977,7 +979,7 @@ class DesktopApp:
 
     def _build_tray(self):
         menu = pystray.Menu(
-            pystray.MenuItem("Open Command Center", lambda icon, item: self.show(), default=True),
+            pystray.MenuItem("Open Sonance Console", lambda icon, item: self.show(), default=True),
             pystray.MenuItem("Focus mode", pystray.Menu(
                 pystray.MenuItem("30 minutes", self._focus(30)),
                 pystray.MenuItem("1 hour", self._focus(60)),
@@ -1102,7 +1104,7 @@ class DesktopApp:
         while time.time() < deadline and self._server_thread.is_alive() and not self.server.started:
             time.sleep(0.1)
         if not self.server.started:
-            raise RuntimeError("The Command Center server didn't start; see data/commandcenter.log")
+            raise RuntimeError("The Console server didn't start; see data/commandcenter.log")
         return True
 
     def run(self):
@@ -1111,7 +1113,7 @@ class DesktopApp:
             _wait_for_exit(self.after_pid, 60)
         if not security.claim_instance(self.port):
             if not security.handoff_show(self.port):  # the running copy brings its window forward
-                _message_box("Command Center is already running but didn't respond. Quit it from the tray icon and try again.")
+                _message_box("Console is already running but didn't respond. Quit it from the tray icon and try again.")
             return
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
         ensure_icon_file()
@@ -1284,6 +1286,22 @@ def _heal_shortcuts(folders, pinned) -> list[str]:
         folders = {name: Path(shell.SpecialFolders(name)) for name in ("Programs", "Desktop", "Startup")}
     for name, folder in folders.items():
         path = folder / f"{TITLE}.lnk"
+        # The rebrand (2026-11-30): "Command Center.lnk" becomes "Sonance Console.lnk". A rename keeps its target,
+        # arguments, icon and app id. An old one left beside a new one (install run again) goes, but only if it's ours.
+        for old_title in OLD_TITLES:
+            old = folder / f"{old_title}.lnk"
+            try:
+                if not old.exists():
+                    continue
+                if not path.exists():
+                    old.rename(path)
+                    _shell_updated(str(path))
+                    changed.append(f"{name} shortcut: renamed")
+                elif _ours(_open_link(str(old))):
+                    old.unlink()
+                    changed.append(f"{name} shortcut: old name removed")
+            except Exception as e:
+                log.warning("Shortcut rename failed (%s, %s)", name, type(e).__name__)
         try:
             if path.exists() and _link_app_id(_open_link(str(path))) != APP_ID:
                 _set_app_id(str(path))
@@ -1313,10 +1331,19 @@ def _heal_shortcuts(folders, pinned) -> list[str]:
                 link.SetDescription("Outlook, Teams, tasks and alerts in one place")
                 link.QueryInterface(pythoncom.IID_IPersistFile).Save(str(path), True)
                 _shell_updated(str(path))
-                changed.append("taskbar pin: pointed at Command Center")
+                changed.append("taskbar pin: pointed at Sonance Console")
             except Exception as e:
                 log.warning("Taskbar pin check failed (%s)", type(e).__name__)
     return changed
+
+
+def _ours(link) -> bool:
+    """A shortcut that starts this app (pythonw -m commandcenter app from this folder's .venv)."""
+    try:
+        target = (link.GetPath(0)[0] or "").lower()
+        return target == str(config.ROOT / ".venv" / "Scripts" / "pythonw.exe").lower() and             (link.GetArguments() or "").startswith("-m commandcenter app")
+    except Exception:
+        return False
 
 
 def uninstall_shortcuts():
@@ -1324,8 +1351,9 @@ def uninstall_shortcuts():
     shell = win32com.client.Dispatch("WScript.Shell")
     removed = []
     for special in ("Programs", "Desktop", "Startup"):
-        link = Path(shell.SpecialFolders(special)) / f"{TITLE}.lnk"
-        if link.exists():
-            link.unlink()
-            removed.append(str(link))
+        for title in (TITLE, *OLD_TITLES):
+            link = Path(shell.SpecialFolders(special)) / f"{title}.lnk"
+            if link.exists():
+                link.unlink()
+                removed.append(str(link))
     return removed

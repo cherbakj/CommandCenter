@@ -113,7 +113,7 @@
     }).catch(() => {});
     hole.replaceChildren(el("div", { class: "pv-fallback panel" },
       el("div", { class: "panel-label" }, "PULSE"),
-      el("p", {}, "The Pulse site shows here in the Command Center window. In a browser, open it in its own tab:"),
+      el("p", {}, "The Pulse site shows here in the Console window. In a browser, open it in its own tab:"),
       el("div", { class: "row" },
         el("button", { type: "button", class: "primary", onclick: () => openExternal(st.sites.prod) }, "Open Pulse"),
         el("button", { type: "button", class: "alt", onclick: () => openExternal(st.sites.dev) }, "Open Pulse Dev"),

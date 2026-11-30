@@ -1110,8 +1110,8 @@
         problem && el("p", { class: "err" }, problem),
         pin ? el("p", { class: "tk-warn" }, "This server now presents a different certificate than the one you approved. Approve it only if you expected it (SQL Server makes a new self-signed one when its service restarts, e.g. after patching). If you didn't expect it, check with IT first.")
             : el("p", {}, c.self_signed
-              ? "The server uses a self-signed certificate (SQL Server's own), so no CA can vouch for it. Pinning makes Command Center accept only this exact certificate: anyone else presenting a different one is refused before your password is sent."
-              : "No CA this PC trusts issued this certificate. Pinning makes Command Center accept only this exact certificate."),
+              ? "The server uses a self-signed certificate (SQL Server's own), so no CA can vouch for it. Pinning makes Console accept only this exact certificate: anyone else presenting a different one is refused before your password is sent."
+              : "No CA this PC trusts issued this certificate. Pinning makes Console accept only this exact certificate."),
         el("div", { class: "tk-cert" },
           kv("Server", `${c.host}:${c.port}`), kv("Subject", c.subject), kv("Issuer", c.issuer),
           kv("Valid", `${c.valid_from} → ${c.valid_to}`), kv("SHA-256", fingerprint(c.sha256)),

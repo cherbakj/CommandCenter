@@ -75,7 +75,7 @@
     if (ask.dataset.key === `${site.id}|${key}`) return;
     ask.dataset.key = `${site.id}|${key}`;
     ask.replaceChildren(
-      el("span", { class: "ws-ask-text" }, "This page goes to ", el("b", {}, key), ". Show it here in Command Center?"),
+      el("span", { class: "ws-ask-text" }, "This page goes to ", el("b", {}, key), ". Show it here in Console?"),
       el("button", { type: "button", class: "small primary", title: `Allow ${key} (and its subdomains) in the Websites tab from now on`,
         onclick: () => act("allow", { domain: key }) }, `Allow ${key}`),
       el("button", { type: "button", class: "small alt", onclick: () => act("outside") }, "Open in browser"),
@@ -102,7 +102,7 @@
       hole.dataset.site = "";
       hole.replaceChildren(el("div", { class: "pv-fallback panel" },
         el("div", { class: "panel-label" }, site.name),
-        el("p", {}, `${site.name} shows here in the Command Center window. In a browser, open it in its own tab.`),
+        el("p", {}, `${site.name} shows here in the Console window. In a browser, open it in its own tab.`),
         el("button", { type: "button", class: "primary", onclick: () => openExternal(site.url) }, `Open ${site.name}`)));
       return;
     }

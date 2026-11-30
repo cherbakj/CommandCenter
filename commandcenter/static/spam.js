@@ -260,8 +260,8 @@
       } }, "Check again");
       return el("div", { class: "spam-rule warn", role: "status" },
         el("p", {}, el("b", {}, "No Outlook rule on your mailbox. "), rule.error || ""),
-        el("p", {}, "While Command Center runs it hides this mail and moves new matches to Junk Email; mail that came in "
-          + "while it was closed is moved at the next start. To block senders on the mail server too (Command Center "
+        el("p", {}, "While Console runs it hides this mail and moves new matches to Junk Email; mail that came in "
+          + "while it was closed is moved at the next start. To block senders on the mail server too (Console "
           + "closed, your phone): in Outlook, Home > Junk > Junk E-mail Options > Blocked Senders > Add, one entry each."
           + (blocks.some((b) => b.kind === "subject") ? " Subject phrases can't go there." : "")),
         el("div", { class: "row" }, copyBtn, retry));
@@ -281,7 +281,7 @@
     } }, "Retry");
     return el("div", { class: "spam-rule bad", role: "status" },
       el("span", {}, el("b", {}, "Outlook rule not saved: "), rule.error || "unknown reason"),
-      el("span", { class: "muted" }, " Command Center still hides this mail and moves new matches to Junk while it runs."), retry);
+      el("span", { class: "muted" }, " Console still hides this mail and moves new matches to Junk while it runs."), retry);
   }
 
   async function manage() {
@@ -305,7 +305,7 @@
       r.rule && r.rule.unsupported
         ? el("p", { class: "muted" }, "Unblocking doesn't move mail back.")
         : el("p", { class: "muted" }, `Blocked mail goes to Junk Email through Outlook rules named “${(r.rule_names || []).join("” and “")}”, `
-          + "so it works with Command Center closed and on your phone. Unblocking doesn't move mail back."),
+          + "so it works with Console closed and on your phone. Unblocking doesn't move mail back."),
       blocks.length
         ? el("ul", { class: "list spam-list" }, blocks.map((b) => el("li", {},
             el("span", { class: `tag spam-kind-tag k-${b.kind}` }, KIND_LABEL[b.kind] || b.kind),

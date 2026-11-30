@@ -92,7 +92,7 @@
       const list = st.s.running || [];
       if (list.length === 1) return guarded(() => act("dock", { hwnd: list[0].hwnd }));
       CC.showDialog(el("h3", {}, "Dock a VS Code window"),
-        el("p", { class: "muted" }, "VS Code windows open as you. Docking moves the window into Command Center; Undock gives it back."),
+        el("p", { class: "muted" }, "VS Code windows open as you. Docking moves the window into Console; Undock gives it back."),
         el("ul", { class: "list" }, list.map((w) => el("li", {},
           el("div", { class: "grow" }, el("div", { class: "title" }, w.title || "Visual Studio Code")),
           el("div", { class: "actions" }, el("button", { type: "button", class: "small primary",
@@ -137,8 +137,8 @@
       else if (active()) body = [el("p", { class: "muted" }, "VS Code is docked here.")];
       else body = [
         el("p", {}, p ? `Open ${p.name} in your desktop VS Code, docked here.` : "Pick a project in WORKING ON above, then open it here."),
-        el("p", { class: "muted" }, "It's your real VS Code (your extensions, settings and Claude Code). Restarting Command Center keeps it running: the window steps out during the restart and comes back after."),
-        el("p", { class: "muted" }, "While VS Code has the keyboard, Ctrl+K, Ctrl+Shift+P and F11 are VS Code's. Click Command Center's header first for its own shortcuts."),
+        el("p", { class: "muted" }, "It's your real VS Code (your extensions, settings and Claude Code). Restarting Console keeps it running: the window steps out during the restart and comes back after."),
+        el("p", { class: "muted" }, "While VS Code has the keyboard, Ctrl+K, Ctrl+Shift+P and F11 are VS Code's. Click Console's header first for its own shortcuts."),
         el("div", { class: "row" },
           p ? el("button", { type: "button", class: "primary", disabled: st.busy || !!s.starting, onclick: () => guarded(() => open(p)) }, s.starting ? "Opening…" : `Open ${p.name}`) : null,
           (s.running || []).length ? el("button", { type: "button", class: "alt", onclick: dockRunning }, "Dock running VS Code") : null)];

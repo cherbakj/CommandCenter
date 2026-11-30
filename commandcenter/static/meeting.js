@@ -14,7 +14,7 @@
   const meetings = { list: null, at: 0, error: null };
   let section, bar, stage, hole, idle, poll, nativeStage = null;
   const chip = el("button", { id: "meeting-chip", type: "button", class: "small meeting-chip", hidden: true,
-    title: "A Teams meeting is open in Command Center. Click to go back to it", onclick: () => CC.openTab("meeting") }, "● Meeting");
+    title: "A Teams meeting is open in Console. Click to go back to it", onclick: () => CC.openTab("meeting") }, "● Meeting");
 
   const timeOf = (iso) => new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const inMeeting = () => !!(st.available && st.meeting);
@@ -171,11 +171,11 @@
       el("div", { class: "panel-label" }, "NEXT TEAMS MEETINGS"),
       list,
       el("div", { class: "mt-link" }, link, el("button", { type: "button", class: "small alt", onclick: go }, "Join link")),
-      st.available && calls ? el("label", { class: "mt-switch", title: "Join buttons elsewhere in Command Center (header, Today, Calendar, alerts)" },
+      st.available && calls ? el("label", { class: "mt-switch", title: "Join buttons elsewhere in Console (header, Today, Calendar, alerts)" },
         el("input", { type: "checkbox", role: "switch", checked: calls.on, onchange: (e) => CC.setTeamsCalls(e.target.checked).then(renderIdle) }),
         "Join buttons everywhere open meetings here") : null,
       el("p", { class: "muted mt-help" }, st.available === false
-        ? "Meetings join inside the Command Center window. Here, Join opens the Teams app."
+        ? "Meetings join inside the Console window. Here, Join opens the Teams app."
         : "Teams asks for your camera and microphone when you join, and shows its own preview first. Screen sharing starts only from Teams' Share button, and Windows asks which screen or window. Lock, Restart and Close end the meeting.")));
   }
 
@@ -194,7 +194,7 @@
   }
   document.querySelector("#search-btn")?.before(chip);
   CC.addPaletteSource(() => [
-    { group: "Commands", label: "Meeting", hint: inMeeting() ? "back to the meeting" : "Teams meetings in Command Center", run: () => CC.openTab("meeting") },
+    { group: "Commands", label: "Meeting", hint: inMeeting() ? "back to the meeting" : "Teams meetings in Console", run: () => CC.openTab("meeting") },
     inMeeting() && { group: "Commands", label: "Leave the meeting", hint: "Meeting tab", run: leave },
   ].filter(Boolean));
   loadStatus();

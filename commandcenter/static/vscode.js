@@ -126,7 +126,7 @@
           el("p", {}, "Pick a project in WORKING ON above and press Start + open. Claude Code opens in the panel on the right of VS Code (the spark icon; Ctrl+Esc focuses its input). New window runs Claude in Windows Terminal instead."),
           el("p", { class: "muted" }, "Before every start, your desktop VS Code's extensions, settings, keybindings and snippets are copied in. It's one way: desktop VS Code is never changed. Sync from desktop does it again now."),
           el("p", { class: "muted" }, "First time in a folder, VS Code opens it in Restricted Mode: click Manage in its banner and choose Trust, or Claude Code, Git and most extensions won't start. VS Code remembers that."),
-          el("p", { class: "muted" }, "It runs on this PC only (127.0.0.1) with a new secret for every start, and stops when you press Stop or quit Command Center."));
+          el("p", { class: "muted" }, "It runs on this PC only (127.0.0.1) with a new secret for every start, and stops when you press Stop or quit Console."));
       } else if (s === "error") {
         lines.push(el("h3", { class: "vsc-err" }, "VS Code web didn't start"), el("p", {}, st.error || st.detail || "Unknown error"));
       } else {

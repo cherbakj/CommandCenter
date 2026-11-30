@@ -820,7 +820,7 @@ function alertRow(a) {
     // In column order: the wide layout places them in the list's shared columns one after another
     el("span", { class: `prio ${a.priority}`, title: `${a.priority === "high" ? "High" : a.priority === "low" ? "Low" : "Normal"} priority` }),
     el("span", { class: "al-time", title: new Date(a.ts).toLocaleString() }, timeOf(a.ts)),
-    el("span", { class: "al-src" }, el("span", { class: `src src-${kind}`, title: SOURCES[kind]?.[1] || "Command Center" }, a.source)),
+    el("span", { class: "al-src" }, el("span", { class: `src src-${kind}`, title: SOURCES[kind]?.[1] || "Sonance Console" }, a.source)),
     el("div", { class: "al-main" },
       el("div", { class: "al-title", title: a.title }, a.title),
       a.body && el("div", { class: "al-body", title: a.body }, a.body)),
@@ -903,7 +903,7 @@ const SOURCES = {
   teams: ["Teams", "Microsoft Teams (from Teams' missed-activity email in Outlook)"], calendar: ["Calendar", "Outlook calendar"],
   meeting: ["Teams mtg", "Outlook calendar · Teams meeting"], todo: ["To Do", "Outlook Tasks / Microsoft To Do"],
   asana: ["Asana", "Asana"], pulse: ["Pulse", "Pulse (pulse.sonance.com)"], sql: ["SQL", "SQL Server"],
-  website: ["Website", "Website monitor"], system: ["System", "Command Center"],
+  website: ["Website", "Website monitor"], system: ["System", "Sonance Console"],
 };
 function srcTag(kind, detail = "") {
   const [label, where] = SOURCES[kind] || SOURCES.system;
@@ -2541,7 +2541,7 @@ function asanaDialog() {
     el("ol", { class: "muted" },
       el("li", {}, "Open Asana → click your profile picture → Settings"),
       el("li", {}, "Apps tab → Manage developer apps (or Developer console)"),
-      el("li", {}, "Create new token → name it “Command Center” → copy it")),
+      el("li", {}, "Create new token → name it “Sonance Console” → copy it")),
     token,
     el("p", { class: "muted" }, "Stored in Windows Credential Manager, not in any file."),
     el("div", { class: "row" }, el("button", { value: "cancel", class: "subtle" }, "Cancel"),
@@ -2756,7 +2756,7 @@ function openTeamsChat(to, message) {
 }
 
 async function teamsLogin() {
-  if (!await confirmDialog("Log in to Teams", "A browser window will open on Teams. Sign in (including MFA), wait until your chats load, then close that window. Command Center will then check your unread DMs and mentions every few minutes (read-only).", "Open browser")) return;
+  if (!await confirmDialog("Log in to Teams", "A browser window will open on Teams. Sign in (including MFA), wait until your chats load, then close that window. Console will then check your unread DMs and mentions every few minutes (read-only).", "Open browser")) return;
   guarded(() => api("/api/teams/login", {}));
 }
 // Teams alerts carry a deep link to the chat or message (action type "teams"): the whole chat in the Teams tab's
@@ -2903,7 +2903,7 @@ loaders.teams = () => guarded(async () => {
   renderTeamsRecent(t);
   if (!t.set_up) {
     box.replaceChildren(el("div", { class: "panel-label" }, "TEAMS STATUS"),
-      el("p", {}, "Not connected yet. Log in once and Command Center will watch your Teams unread DMs and mentions in the background."),
+      el("p", {}, "Not connected yet. Log in once and Console will watch your Teams unread DMs and mentions in the background."),
       el("div", { class: "row" }, el("button", { class: "primary", onclick: teamsLogin }, "Log in to Teams")));
   } else {
     // (replaceChildren would print a false as text, unlike el(): leave the gaps out)
@@ -3109,7 +3109,7 @@ async function refresh() {
     const [{ unread }, st] = await Promise.all([api("/api/alerts?unread_only=true"), api("/api/status")]);
     $("#badge").hidden = unread === 0;
     $("#badge").textContent = unread;
-    document.title = unread ? `(${unread}) Command Center` : "Command Center";
+    document.title = unread ? `(${unread}) Sonance Console` : "Sonance Console";
     applyUi(st.ui);
     renderFocus(st.focus);
     const sites = Object.values(st.websites).filter(Boolean);
@@ -3169,7 +3169,7 @@ async function toggleFullscreen() {
   await guarded(async () => { const r = await api("/api/window/fullscreen", {}); setFullscreenUi(r.fullscreen); });
 }
 $("#win-lock").addEventListener("click", async () => {
-  if (!await confirmDialog("Lock Command Center?", `${CC.meetingTab?.inMeeting ? "The meeting in the Meeting tab ends. " : ""}You'll need Windows Hello to get back in. Alerts keep running.`, "Lock")) return;
+  if (!await confirmDialog("Lock Console?", `${CC.meetingTab?.inMeeting ? "The meeting in the Meeting tab ends. " : ""}You'll need Windows Hello to get back in. Alerts keep running.`, "Lock")) return;
   // The server drops the session and the window switches itself to the local lock screen.
   await guarded(() => api("/api/session/lock", {}));
 });
@@ -3182,11 +3182,11 @@ async function appExit(path, title, text, verb, doing) {
   document.body.append(overlay);
   try { await api(path, {}); } catch (e) { overlay.remove(); showMessage(verb, e.message); }
 }
-const restartApp = () => appExit("/api/app/restart", "Restart Command Center?",
+const restartApp = () => appExit("/api/app/restart", "Restart Console?",
   "The app closes and opens again. Docked VS Code windows step out and dock again (Claude chats keep running); SSMS goes back to a normal window.",
   "Restart", "Restarting…");
-const quitApp = () => appExit("/api/app/quit", "Close Command Center?",
-  "Command Center closes completely. Alerts, reminders and the Teams reader stop until you start it again. Docked VS Code and SSMS go back to normal windows (nothing is closed).",
+const quitApp = () => appExit("/api/app/quit", "Close Console?",
+  "Console closes completely. Alerts, reminders and the Teams reader stop until you start it again. Docked VS Code and SSMS go back to normal windows (nothing is closed).",
   "Close", "Closing…");
 $("#win-restart").addEventListener("click", restartApp);
 // ⏻ (where ✕ was): close the app for real, after a confirm. Minimize, full screen and Restart have their own buttons.
@@ -3295,7 +3295,7 @@ function renderSideButton() {
   b.title = sideInfo?.shown ? "Close the side window" : "Open a side window on your other screen, with the tabs you pin to it";
 }
 if (SIDE) {
-  document.title = "Command Center · side";
+  document.title = "Sonance Console · side";
   $("#nav-comms .nav-label").textContent = "LEFT";
   $("#nav-work .nav-label").textContent = "RIGHT";
   // ⇄ Flip, while it's split: the two sides swap (Teams | Outlook becomes Outlook | Teams)
@@ -3336,7 +3336,7 @@ function toolItems() {
     teamsCalls.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(teamsCalls.on), onclick: () => setTeamsCalls(!teamsCalls.on),
       title: "Join buttons open Teams meetings in the Meeting tab, with your camera, microphone and screen sharing (Teams' own pages only; Lock ends a meeting there)" }, "🎥 Join meetings in CC (Meeting tab)"),
     keep?.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!keep.on), onclick: () => CC.keepAvailable.set(!keep.on),
-      title: "Teams won't go Away while Command Center is open and Windows is unlocked" }, "● Stay Available in Teams"),
+      title: "Teams won't go Away while Console is open and Windows is unlocked" }, "● Stay Available in Teams"),
     CC.shortcuts && plain("⌨ Keyboard shortcuts", () => CC.shortcuts(), "?"),
   ].filter(Boolean);
 }

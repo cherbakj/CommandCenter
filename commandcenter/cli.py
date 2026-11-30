@@ -97,7 +97,7 @@ def main():
     install = sub.add_parser("install", help="Create Start menu, desktop and sign-in shortcuts")
     install.add_argument("--no-startup", action="store_true", help="Don't start automatically at sign-in")
     sub.add_parser("uninstall", help="Remove the shortcuts")
-    kill = sub.add_parser("kill", help="Force quit a stuck Command Center; docked VS Code and SSMS stay open")
+    kill = sub.add_parser("kill", help="Force quit a stuck Console; docked VS Code and SSMS stay open")
     kill.add_argument("--yes", action="store_true", help="No questions (no confirm, no start-again prompt)")
     login = sub.add_parser("login", help="Open a browser profile so you can log in to a site once")
     login.add_argument("profile")

@@ -148,7 +148,7 @@ def inventory() -> list[dict]:
 
     st = _try(lambda: db.kv_get("outlook:status")) or {}
     add("outlook", "Outlook", "Work",
-        "Mail, calendar and To Do in the Outlook desktop app on this PC (through Outlook itself; Command Center has no cloud access).",
+        "Mail, calendar and To Do in the Outlook desktop app on this PC (through Outlook itself; Console has no cloud access).",
         "Follow-up state (snoozes, reply checks, dismissed and muted items, urgent people, important senders), the "
         "sent-mail log, alerts.",
         dpapi, f"Sent-mail log {_days(r.get('mail_sent_log_days'))}; dismissed follow-ups {_days(r.get('dismissed_followups_days'))}; "
@@ -179,19 +179,19 @@ def inventory() -> list[dict]:
              "Teams on the web for meetings joined in the Meeting tab, signed in with your Windows work account. It's blank "
              "until you join; during a meeting Teams' own pages may use your camera, microphone and (from Teams' Share "
              "button) screen sharing, asked each time and never remembered. Leave, Lock, Restart and Close end the meeting. "
-             "Nothing from a meeting is recorded or kept by Command Center."),
+             "Nothing from a meeting is recorded or kept by Console."),
             ("pulse_view", "Pulse site (Pulse tab)", "webview-pulse",
              "pulse.sonance.com and dev.pulse.sonance.com, signed in by you (Okta), shown in the Pulse tab."),
             ("websites_view", "Sites in the Websites tab", "webview-websites",
              "The sites you add in the Websites tab, shown there, and any account you sign in to on them. Sessions are "
              "kept in this work profile, not the personal vault. Removing a site doesn't sign you out of it.")):
         there = _try(lambda f=folder: (config.DATA_DIR / f).is_dir(), False)
-        add(vid, vname, "Work", what + " Command Center only places the window; it reads nothing from the page except its "
+        add(vid, vname, "Work", what + " Console only places the window; it reads nothing from the page except its "
             "title and address for the tab's bar.",
             f"That WebView2 profile in data/{folder}: the site's cookies and sign-in session, its cache and local storage. "
             "Form autofill and saved passwords are off (cleared at each launch).",
             "Edge / WebView2's own (cookies with DPAPI), private data folder",
-            "Until you sign out of the site there (or delete the folder while Command Center is closed)",
+            "Until you sign out of the site there (or delete the folder while Console is closed)",
             connected=there or None, state="Used" if there else "Not opened yet")
 
     try:
@@ -247,7 +247,7 @@ def inventory() -> list[dict]:
     add("donta", "Donta (test)", "Work", "Your Outlook mail (the newest 25 in the Inbox), today's calendar, your recent Teams chats "
         "and Donta's catch-up, read through Donta (donta.io), which reads them with Microsoft Graph, for the Donta tab's "
         "side-by-side test. Read only: nothing is sent, drafted, moved or marked.",
-        "The Donta sign-in (refresh token) in Windows Credential Manager; Command Center's client registration (an id and "
+        "The Donta sign-in (refresh token) in Windows Credential Manager; Console's client registration (an id and "
         "a port, kv donta:client). What Donta returns is held in memory for a minute, never stored.",
         "Credential Manager (DPAPI)", "Sign-in until signed out", connected=dc,
         state="Signed in" if dc else "Not signed in", actions=["disconnect"] if dc else [])
@@ -260,8 +260,8 @@ def inventory() -> list[dict]:
         pass
     add("projects", "Projects / Claude", "Work",
         "Project folders (C:\\Sonance\\internal, ~\\source and projects.extra); runs the Claude Code CLI in them.",
-        "Nothing extra from Command Center. Claude Code keeps its own session history in ~\\.claude.",
-        "Claude Code's own files (not encrypted by Command Center)", "Claude Code's settings",
+        "Nothing extra from Console. Claude Code keeps its own session history in ~\\.claude.",
+        "Claude Code's own files (not encrypted by Console)", "Claude Code's settings",
         connected=bool(running) if running is not None else None,
         state=f"{running} session(s) running" if running else "No sessions running")
 
@@ -276,7 +276,7 @@ def inventory() -> list[dict]:
         "Until deleted", connected=vs == "running", state=str(vs or "stopped").capitalize())
 
     add("docked", "Docked windows (VS Code, SSMS)", "Work",
-        "Which VS Code and SSMS windows were docked when Command Center restarted, quit or locked, so it docks them again.",
+        "Which VS Code and SSMS windows were docked when Console restarted, quit or locked, so it docks them again.",
         "The window handles and process ids, and each VS Code window's project folder (kv vscode:dock, ssms:dock); "
         "nothing from inside the windows.", dpapi,
         "Until the next start docks them again; Undock forgets a window")
@@ -344,7 +344,7 @@ def inventory() -> list[dict]:
     n_allowed = _try(lambda: len(websites.allowed_list()), 0)
     add("websites_allowed", "Websites tab: other sites you allowed", "Work",
         "Domains you allowed to show in the Websites tab when a site or one of its tabs went there (an Okta app, a "
-        "sign-in page). The tabs themselves are kept in memory only and close when Command Center does.",
+        "sign-in page). The tabs themselves are kept in memory only and close when Console does.",
         "Domain names only (kv websites:allowed), no pages or addresses.", dpapi,
         "Until you remove it (Websites > Allowed sites)", connected=None, state=f"{n_allowed} site(s)")
 
@@ -371,7 +371,7 @@ def inventory() -> list[dict]:
         oh_days = _table_count("offhours_log")
         add("offhours", "Off-hours work log", "Work",
             "Only whether this PC had keyboard or mouse input while Windows was unlocked (checked once a minute), "
-            "never which app, window, file or key. Logged only while Command Center is running.",
+            "never which app, window, file or key. Logged only while Console is running.",
             "Start and end times of activity outside work hours, per day (offhours_log). Nothing from work hours.",
             dpapi, _days(r.get("offhours_days")), connected=oh["enabled"],
             state=(f"On · {oh_days or 0} day(s) logged" if oh["enabled"] else "Off (offhours.enabled)") + " · visible in Privacy mode (work data)")
@@ -582,7 +582,7 @@ def check_once(state: dict):
         changed = fp != state.get("fingerprint")
         state["fingerprint"] = fp
         if (changed or _shell_locked()) and not stay_today():
-            vault.lock("Command Center locked")
+            vault.lock("Console locked")
 
     def sleep():
         if state["sleep"].slept() and not stay_today():

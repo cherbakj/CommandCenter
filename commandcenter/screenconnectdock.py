@@ -341,7 +341,7 @@ class ScreenConnectDock(NativeOverlay):
             log.info("ScreenConnect dock: docking new sessions %s", "on" if on else "off")
             return {"ok": True, "autodock": on}
         if not self.available():
-            raise ValueError("ScreenConnect sessions dock in the Command Center desktop app")
+            raise ValueError("ScreenConnect sessions dock in the Console desktop app")
         if name == "dock":
             hwnd = self._hwnd_of(body)
             cand = next((c for c in self._scan() if c["hwnd"] == hwnd), None)

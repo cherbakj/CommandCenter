@@ -47,7 +47,7 @@
     const others = (st.s.running || []).filter((p) => !p.docked && p.has_window);
     if (others.length === 1) return act("dock", { pid: others[0].pid });
     showDialog(el("h3", {}, "Dock a running SSMS"),
-      el("p", { class: "muted" }, "SSMS windows open as you. Docking moves the window into Command Center; Undock gives it back."),
+      el("p", { class: "muted" }, "SSMS windows open as you. Docking moves the window into Console; Undock gives it back."),
       el("ul", { class: "list" }, others.map((p) => el("li", {},
         el("div", { class: "grow" }, el("div", { class: "title" }, p.title || "SQL Server Management Studio"), el("div", { class: "muted" }, `pid ${p.pid}`)),
         el("div", { class: "actions" }, el("button", { type: "button", class: "small primary", onclick: () => { document.querySelector("#dialog").close(); act("dock", { pid: p.pid }); } }, "Dock"))))),
@@ -84,12 +84,12 @@
     const s = st.s || {};
     let body;
     if (st.available === null) body = [el("p", { class: "muted" }, "Checking for SSMS…")];
-    else if (!st.available) body = [el("p", {}, "SQL Server Management Studio docks here in the Command Center desktop app.")];
+    else if (!st.available) body = [el("p", {}, "SQL Server Management Studio docks here in the Console desktop app.")];
     else if (!s.installed) body = [el("p", { class: "err" }, `SSMS isn't installed at ${s.path}.`),
       el("p", { class: "muted" }, "Set sql.ssms_path in config.yaml if it's somewhere else.")];
     else if (s.docked) body = [el("p", { class: "muted" }, "SSMS is docked here.")];
     else body = [
-      el("p", {}, "Start SSMS here, docked into Command Center", s.server ? ` (connecting to ${s.server}${s.user ? " as " + s.user : ""}; it asks for the password)` : "", "."),
+      el("p", {}, "Start SSMS here, docked into Console", s.server ? ` (connecting to ${s.server}${s.user ? " as " + s.user : ""}; it asks for the password)` : "", "."),
       el("p", { class: "muted" }, "First connection to this server: Encryption Mandatory and “Trust server certificate” in SSMS's connect dialog (Options), because SQL Server only has a self-signed certificate."),
       el("div", { class: "row" },
         el("button", { type: "button", class: "primary", disabled: s.starting || st.busy, onclick: () => act("start") }, s.starting ? "Starting…" : "Start SSMS"),

@@ -26,11 +26,11 @@
   const statusLine = el("p", { class: "vc-status", role: "status" }, "");
   const costLine = el("span", { class: "muted vc-cost" }, "");
   const micBox = el("input", { type: "checkbox", role: "switch" });
-  const micSwitch = el("label", { class: "vc-mic", title: "Off: Command Center can't use the microphone at all" }, micBox, "Microphone");
+  const micSwitch = el("label", { class: "vc-mic", title: "Off: Console can't use the microphone at all" }, micBox, "Microphone");
   const endBtn = el("button", { type: "button", class: "small subtle", hidden: true, onclick: () => endAndRelease("Session ended.") }, "End session");
   const keyArea = el("div", { class: "vc-key" });
   const log = el("ol", { class: "vc-log", "aria-live": "polite" });
-  const chip = el("button", { id: "voice-chip", type: "button", class: "small voice-chip", hidden: true, title: "Command Center is listening. Click to turn the microphone off", onclick: () => setMic(false) }, "🎙 Listening");
+  const chip = el("button", { id: "voice-chip", type: "button", class: "small voice-chip", hidden: true, title: "Console is listening. Click to turn the microphone off", onclick: () => setMic(false) }, "🎙 Listening");
 
   const say = (text) => { statusLine.textContent = text; };
 

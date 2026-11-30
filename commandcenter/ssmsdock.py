@@ -290,7 +290,7 @@ class SsmsDock(NativeOverlay):
 
     def _dock_pid(self, pid: int, hwnd: int = 0) -> dict:
         if not self.available():
-            raise ValueError("SSMS docks only in the Command Center desktop app")
+            raise ValueError("SSMS docks only in the Console desktop app")
         self._check_exe()
         if not is_our_ssms(pid):
             raise ValueError("that isn't the installed SSMS running as you")
@@ -462,7 +462,7 @@ class SsmsDock(NativeOverlay):
             self.panel = self._new_panel()
             # The window is being destroyed (quit, or anything else): the panel's WM_DESTROY comes before its
             # children are destroyed, so SSMS is let go here at the latest.
-            self.panel.HandleDestroyed += lambda *_: self.release("Command Center window closing")
+            self.panel.HandleDestroyed += lambda *_: self.release("Console window closing")
             self.panel.Resize += lambda *_: self._fit()
         return self.panel
 

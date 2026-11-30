@@ -45,9 +45,9 @@
     }
     bar.replaceChildren(...parts.filter(Boolean));
     const body = st.available === null ? [el("p", { class: "muted" }, "Checking for Outlook…")]
-      : !st.available ? [el("p", {}, "Classic Outlook docks here in the Command Center desktop app's side window.")]
+      : !st.available ? [el("p", {}, "Classic Outlook docks here in the Console desktop app's side window.")]
       : s.docked ? [el("p", { class: "muted" }, "Outlook is docked here.")]
-      : !s.running ? [el("p", {}, "Outlook isn't running. Command Center starts it again within a minute; then dock it here.")]
+      : !s.running ? [el("p", {}, "Outlook isn't running. Console starts it again within a minute; then dock it here.")]
       : [el("p", {}, "Your Outlook, docked into this window: Mail and Calendar on the bar switch its view. Undock gives it back as a normal window; nothing is ever closed."),
         el("div", { class: "row" }, el("button", { type: "button", class: "primary", disabled: st.busy, onclick: () => act("dock") }, "Dock Outlook here"))];
     msg.replaceChildren(el("div", { class: "panel ss-card" }, el("div", { class: "panel-label" }, "CLASSIC OUTLOOK"), ...body));

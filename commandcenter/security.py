@@ -311,7 +311,7 @@ def response_headers(path: str) -> list[tuple[bytes, bytes]]:
 
 
 def _page(title: str, text: str) -> str:
-    return ("<!doctype html><meta charset='utf-8'><title>Command Center</title>"
+    return ("<!doctype html><meta charset='utf-8'><title>Sonance Console</title>"
             "<body style='background:#05070d;color:#cfe;font:16px Segoe UI,sans-serif;display:grid;"
             "place-items:center;height:100vh;margin:0'><div style='max-width:34rem'>"
             f"<h2 style='color:#39ff14'>{html.escape(title)}</h2><p>{html.escape(text)}</p></div>")
@@ -321,8 +321,8 @@ def denied_response(scope, status: int, reason: str) -> Response:
     if scope.get("path", "").startswith("/api/") or status == 403:
         return JSONResponse({"error": reason}, status_code=status)
     hint = ("Run `run.cmd serve` and open the one-time link it prints."
-            if _state["mode"] == "serve" else "Open Command Center from the Start menu or the tray icon.")
-    return HTMLResponse(_page("Command Center is locked", hint), status_code=status)
+            if _state["mode"] == "serve" else "Open Sonance Console from the Start menu or the tray icon.")
+    return HTMLResponse(_page("Console is locked", hint), status_code=status)
 
 
 class guard:
@@ -392,7 +392,7 @@ def end_session():
     try:  # locking Command Center also locks the personal vault immediately (its own poller is the backup),
         from . import privacy, vault  # unless it stays unlocked for the day (privacy.stay_unlocked_today)
         if not privacy.stay_today():
-            vault.lock("Command Center locked")
+            vault.lock("Console locked")
     except Exception:
         log.warning("Personal vault lock on session end failed", exc_info=False)
 
@@ -484,7 +484,7 @@ async def side_window_set(request: Request):
             if body["open"] is True:
                 db.kv_set("window:side", {**_side_record(), "open": True})
                 if not await asyncio.to_thread(shell.open_side):
-                    return JSONResponse({"error": "The side window opens once Command Center is unlocked"}, status_code=409)
+                    return JSONResponse({"error": "The side window opens once Console is unlocked"}, status_code=409)
             else:
                 await asyncio.to_thread(shell.close_side, False)
     except ValueError as e:
@@ -683,7 +683,7 @@ async def auth(k: str = "", s: str = ""):
     if not _consume_code(k):
         log.warning("Refused a sign-in link that was invalid, already used or expired")
         return HTMLResponse(_page("This sign-in link has expired",
-                                  "Links work once. Open Command Center again from the Start menu or tray"
+                                  "Links work once. Open Sonance Console again from the Start menu or tray"
                                   + (", or restart run.cmd serve." if _state["mode"] == "serve" else ".")), 401)
     response = RedirectResponse("/#signed-in" if s == "1" else "/", status_code=303)
     response.set_cookie(cookie_name(), SESSION_SECRET, httponly=True, samesite="strict", path="/")
@@ -935,7 +935,7 @@ def folder_alert():
     from . import alerts
     who = "; ".join(f"{p}: {', '.join(a)}" for p, a in status["accounts"].items())
     alerts.raise_alert(
-        "Security", "Other accounts can change the folders above Command Center",
+        "Security", "Other accounts can change the folders above Console",
         f"{who}. Anyone who can rename or replace these folders can swap in code that runs as you. "
         f"Fix it from a Command Prompt (as you; you need to own the folder or have full control): {status['fix']}", "high",
         toast="folder permissions need fixing")
@@ -1053,7 +1053,7 @@ def password_verify(hwnd: int, message: str) -> tuple[bool, str]:
         ctypes.POINTER(wt.DWORD), wt.LPWSTR, ctypes.POINTER(wt.DWORD)]
     ole32.CoTaskMemFree.argtypes = [ctypes.c_void_p]
     my_domain = _current_user_domain()
-    info = _CREDUI_INFOW(ctypes.sizeof(_CREDUI_INFOW), hwnd, message, "Command Center", None)
+    info = _CREDUI_INFOW(ctypes.sizeof(_CREDUI_INFOW), hwnd, message, "Sonance Console", None)
     auth_error = 0
     for _ in range(3):
         package, out_buf, out_size, save = wt.ULONG(0), ctypes.c_void_p(), wt.ULONG(0), wt.BOOL(False)
@@ -1121,7 +1121,7 @@ def set_verifier(fn):
     _verifier = fn
 
 
-def verify_user(hwnd: int, message: str = "Unlock Command Center", cancel: threading.Event | None = None) -> tuple[bool, str]:
+def verify_user(hwnd: int, message: str = "Unlock Sonance Console", cancel: threading.Event | None = None) -> tuple[bool, str]:
     try:
         return _verifier(hwnd, message, cancel)
     except Exception as e:

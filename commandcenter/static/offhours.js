@@ -31,7 +31,7 @@
     return !d.length ? "no days" : run ? `${DAYS[d[0]]} – ${DAYS[d[d.length - 1]]}` : d.map((x) => DAYS[x]).join(", ");
   };
   const rules = (s) => `Work hours ${clock(s.work_start)} – ${clock(s.work_end)}, ${workDays(s)}. Counted: Windows unlocked with `
-    + `keyboard or mouse use; pauses over ${s.idle_minutes} min don't count. Only logged while Command Center is running `
+    + `keyboard or mouse use; pauses over ${s.idle_minutes} min don't count. Only logged while Console is running `
     + `(it starts when you sign in to Windows), and never while the PC sleeps.`;
 
   function tile(r) {

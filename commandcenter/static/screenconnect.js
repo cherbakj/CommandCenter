@@ -86,7 +86,7 @@
   function autoSwitch() {
     const box = el("input", { type: "checkbox", checked: st.s.autodock !== false, disabled: st.busy });
     box.addEventListener("change", () => act("autodock", { on: box.checked }));
-    return el("label", { class: "sc-auto", title: "A session you join from the ScreenConnect web page docks here by itself while Command Center is open" },
+    return el("label", { class: "sc-auto", title: "A session you join from the ScreenConnect web page docks here by itself while Console is open" },
       box, "Dock new sessions here");
   }
 
@@ -121,15 +121,15 @@
     const s = st.s || {};
     let body;
     if (st.available === null) body = [el("p", { class: "muted" }, "Checking for ScreenConnect…")];
-    else if (!st.available) body = [el("p", {}, "ScreenConnect session windows dock here in the Command Center desktop app."),
+    else if (!st.available) body = [el("p", {}, "ScreenConnect session windows dock here in the Console desktop app."),
       el("p", { class: "muted" }, "In a browser, join sessions from the ScreenConnect web page as usual: they open in their own window.")];
     else if (active()) body = [el("p", { class: "muted" }, "The session is docked here.")];
     else body = [
       el("p", {}, s.autodock !== false
         ? "Join a session from the ScreenConnect web page and its window docks here by itself."
         : "Join a session from the ScreenConnect web page, then dock its window here."),
-      el("p", { class: "muted" }, "Several sessions can be docked: a button each on the bar. Undock gives the one showing back as a normal window; nothing is ever closed, and a Command Center restart or crash never ends a session."),
-      el("p", { class: "muted" }, "While a session has the keyboard, keys go to the remote PC (Ctrl+K included). Click Command Center's header first for its own shortcuts."),
+      el("p", { class: "muted" }, "Several sessions can be docked: a button each on the bar. Undock gives the one showing back as a normal window; nothing is ever closed, and a Console restart or crash never ends a session."),
+      el("p", { class: "muted" }, "While a session has the keyboard, keys go to the remote PC (Ctrl+K included). Click Console's header first for its own shortcuts."),
       (s.running || []).length ? el("div", { class: "row" }, el("button", { type: "button", class: "primary", disabled: st.busy, onclick: dockRunning }, "Dock running session")) : null];
     msg.replaceChildren(el("div", { class: "panel ss-card" }, el("div", { class: "panel-label" }, "SCREENCONNECT SESSIONS"), ...body.filter(Boolean)));
   }

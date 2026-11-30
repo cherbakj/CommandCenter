@@ -1,6 +1,6 @@
-# CC (Command Center)
+# CC (Sonance Console, was Command Center)
 
-Joe calls this app **CC**. What it is, how it's built, and its security model are all in PROJECT.md. Read it first and keep it current: every feature change updates PROJECT.md in the same change.
+Joe calls this app **CC**. Since 2026-11-30 it's branded **Sonance Console** (what he sees); the code, folder and data keep the Command Center names (PROJECT.md top). What it is, how it's built, and its security model are all in PROJECT.md. Read it first and keep it current: every feature change updates PROJECT.md in the same change.
 
 @PROJECT.md
 

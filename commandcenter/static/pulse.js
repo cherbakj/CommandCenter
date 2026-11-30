@@ -252,7 +252,7 @@
     const pre = el("pre", { class: "pulse-sql" }, st.setup_sql || "");
     (CC.wideDialog || showDialog)(el("h3", {}, "Read-only login for Pulse"),
       el("p", { class: "muted" }, "Run this once in the Supabase SQL editor for the production Pulse project (with a long random password). " +
-        "It can only read the ticket columns Command Center shows; it cannot change anything."),
+        "It can only read the ticket columns Console shows; it cannot change anything."),
       pre,
       el("div", { class: "row" },
         el("button", { type: "button", onclick: () => navigator.clipboard?.writeText(st.setup_sql || "") }, "Copy"),
