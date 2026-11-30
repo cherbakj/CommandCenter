@@ -2,6 +2,45 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-11-23 to 2026-11-30 (one long session, on and off)
+
+**Summary:** CC is now **Sonance Console**: Pulse's Glass look, a Pulse-style left rail, a 3D "sound coming and going" launch screen, and the neon look retired. Also a Donta test tab, a fix for Teams' camera and microphone being blocked, and full screen remembering its screen for the new 49" display. All live since Joe's restart at 9:22 AM on 11-30.
+
+### Done
+- `5d48d46` **Donta tab (test, COMMS):** Donta's mail, today's calendar and Teams chats side by side with Outlook and the Teams reader, read only (only Donta's read tools; anything else refused before a request). CC signs in as its own Donta client ("Command Center", OAuth with PKCE, a one-shot 127.0.0.1 listener; refresh token in Credential Manager `CommandCenter-Donta`). Tested against a fake Donta (25 checks); not yet signed in to the real one.
+- `2ce157b` **49" display:** Joe added a Samsung C49HG90 (3840×1080, 100%). The layout audit gained `uw49` (3840×1032): every tab OK. Full screen now reopens on the screen it was last on (`DesktopApp._remember_screen`, `screen` in kv `window:geometry`), which matters with the 49" placed above the ultrawide at negative coordinates. As of 11-24 the 49" was the only screen connected.
+- `ac731a9` **Teams camera / microphone blocked:** the Teams view's refusal on 11-02 (before `SavesInProfile` was set) was saved in its WebView2 profile for `https://teams.cloud.microsoft`, so WebView2 refused by itself and Teams said it couldn't access the mic and camera. Site views now reset saved permission answers at start (`siteview._forget_permissions`; log on 11-24: "forgot 3"). The Meeting view now logs why it refuses. Tested in a hidden WebView2 with a fake camera.
+- `3d03d05` **The Sonance look:** Profile > Look is **Glass** (default; Pulse `styles/glass.css` tokens: 66% glass panels with a lit edge over a still blue / teal glow, solid tables, 94% menus, no panel blur) or **Classic** (the flat Pulse skin). New `shell.css`: a Pulse-style **left rail** (Sonance Beam mark, COMMS / WORK with icons and counts, you at the foot; icons only under 1400 px) and a slim glass top strip. Neon skin, its presets and effects removed; old profiles load as Glass with Sonance Blue. Plain labels (no SYS.TIME / ENV.WEATHER / "//"). Lock and start-up pages restyled.
+- `c47da07` **Rebrand to Sonance Console** + **3D launch screen:** visible name everywhere (window, rail "SONANCE / Console", launch / lock / start-up, tray, toasts, Hello prompt, Force quit, error screens; "Console" in sentences). `heal_shortcuts` renames the old "Command Center.lnk" shortcuts (did all three at 9:22). Launch screen: a canvas 3D plane of wave lines; ripples converge while the Beam draws in, radiate and breathe during the checks, settle at Ready (~120 fps headless at 1920 and 3840).
+- Layout audit OK at all 8 sizes after each change; all 16 tabs open from the rail; Work | Work unchanged.
+
+### Decisions
+- Rail navigation like Pulse's instead of tabs across the header (also gives the 32:9 screen its height back).
+- Neon look retired outright (no Command Center skin to switch back to); Glass / Classic is Pulse's own switch.
+- Name: **Sonance Console**. Considered and not chosen: Crossover, Patchbay, Cue, Desk, Cadence, Relay, Headroom, Switchboard. Avoid Signal, Echo, Studio, Beam, Tweeter, Dante, Matrix.
+- Not renamed on purpose: code, `commandcenter` package, folder, data, kv keys, Credential Manager names, app id, the Outlook rules "Command Center spam blocks — …", the web VS Code helper, the Pulse setup SQL, the Donta test, the alerts' stored source. Joe still says "CC".
+- **Don't save CC work to Donta** (Joe, 11-24), even though the Donta stop hook asks every turn. (A Donta Project "Donta in Command Center comms" exists in his Personal workspace from 11-23; leave it.)
+- Donta test: CC is its own Donta app (approved separately), compared side by side before anything replaces Outlook.
+
+### Waiting on a restart
+- Nothing: Joe restarted at 9:22 AM on 11-30 after `c47da07`. Tree clean.
+
+### Waiting on Joe
+- [ ] Look over the new look on the real screens and say what to change (light theme, the JC taskbar icon to the Sonance mark, anything else).
+- [ ] Taskbar pin still says "Command Center": unpin and pin again to rename it.
+- [ ] Try a Teams meeting in the **Meeting** tab with the Logitech C920e (Teams app closed, so it doesn't hold the camera). For the Teams tab, Tools ▾ > Join meetings in CC must be on (it's off).
+- [ ] Donta tab: Sign in to Donta, approve Outlook and Teams for "Command Center" in Donta's Approvals, then Compare again.
+
+### Known issues
+- `tools/preview/check.py` is stale since 10-28 (clicks `#tw-tab-agenda`, removed with Today's tabs); `layout_audit.py` is the maintained check.
+- Calls inside CC (Meeting tab) still not tried with a real Teams meeting.
+- The side window uses the new rail but wasn't looked at on screen.
+- Some log lines still say "Command Center started" (logs only).
+
+### Incidents
+- Donta's save marked "Restart CC" done by mistake on 11-24; it was reopened.
+- No changes to Joe's mailbox, accounts or data. Tests used worktree databases, scratch shortcuts in a temp folder and hidden headless windows.
+
 ## 2026-11-19 (~8:20 AM-4:50 PM local, with breaks)
 
 **Summary:** In full screen, the header's empty space now drags CC to another screen, and meeting reminders are a single pop-up 5 minutes before each meeting, like the personal reminders. Pulse Feedback counts the open tickets with admin. All three are live (last restart 4:49 PM).
