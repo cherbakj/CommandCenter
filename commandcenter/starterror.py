@@ -252,7 +252,7 @@ def window(text: str):
     root.geometry(f"{w}x{h}{PLACE or f'+{(root.winfo_screenwidth() - w) // 2}+{(root.winfo_screenheight() - h) // 2}'}")
     root.minsize(520, 360)
     try:
-        root.iconbitmap(str(ROOT / "commandcenter" / "static" / "icon.ico"))
+        root.iconbitmap(str(ROOT / "commandcenter" / "static" / "console.ico"))
     except tk.TclError:
         pass
     bar = ttk.Frame(root, padding=(14, 10))

@@ -58,7 +58,10 @@ def exit_process(code: int):
     log.info("Process ended (code %d)", code)
     logging.shutdown()
     os._exit(code)
-ICON_PATH = Path(__file__).parent / "static" / "icon.ico"
+# A new file name for each new mark (Joe's call 2026-12-01): Windows caches a shortcut's icon by the file's path, so
+# the Start menu, desktop, taskbar and toasts kept the old picture from icon.ico after the file was redrawn. Each start
+# points this app's shortcuts at the current file (heal_shortcuts), and a path Windows hasn't seen is read fresh.
+ICON_PATH = Path(__file__).parent / "static" / "console.ico"
 # Lock-screen buttons navigate here; the navigation guard cancels the navigation and acts on it.
 # (No pywebview js_api: its dispatcher lets page JS reach any attribute path on the exposed object.)
 ACTION_URL = "https://commandcenter.invalid/"
@@ -1324,6 +1327,16 @@ def _heal_shortcuts(folders, pinned) -> list[str]:
                 changed.append(f"{name} shortcut: app id")
         except Exception as e:
             log.warning("Shortcut check failed (%s, %s)", name, type(e).__name__)
+        try:  # the current mark's file (ICON_PATH), so Windows shows the new icon and not its cached old one
+            if path.exists():
+                link = _open_link(str(path), 2)  # STGM_READWRITE
+                if _ours(link) and (link.GetIconLocation()[0] or "").lower() != str(ICON_PATH).lower():
+                    link.SetIconLocation(str(ICON_PATH), 0)
+                    link.QueryInterface(pythoncom.IID_IPersistFile).Save(str(path), True)
+                    _shell_updated(str(path))
+                    changed.append(f"{name} shortcut: icon")
+        except Exception as e:
+            log.warning("Shortcut icon check failed (%s, %s)", name, type(e).__name__)
     if pinned is None:
         pinned = Path(os.environ.get("APPDATA", "")) / "Microsoft" / "Internet Explorer" / "Quick Launch" / "User Pinned" / "TaskBar"
     pythonw = config.ROOT / ".venv" / "Scripts" / "pythonw.exe"
@@ -1349,7 +1362,19 @@ def _heal_shortcuts(folders, pinned) -> list[str]:
                 changed.append("taskbar pin: pointed at Sonance Console")
             except Exception as e:
                 log.warning("Taskbar pin check failed (%s)", type(e).__name__)
+    if any(c.endswith(": icon") or c.startswith("taskbar pin") for c in changed):
+        _icons_changed()
     return changed
+
+
+def _icons_changed():
+    """Asks Explorer to drop its cached icons (as an app install does), so the taskbar button and toasts, which borrow
+    the Start menu shortcut's icon, redraw with the new one."""
+    try:
+        from win32comext.shell import shell, shellcon
+        shell.SHChangeNotify(shellcon.SHCNE_ASSOCCHANGED, shellcon.SHCNF_IDLIST | shellcon.SHCNF_FLUSHNOWAIT, None, None)
+    except Exception:
+        pass
 
 
 def _ours(link) -> bool:
