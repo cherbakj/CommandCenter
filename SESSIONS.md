@@ -2,6 +2,69 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-11-30 to 2026-12-01 (on and off, ended 23:00)
+
+**Summary:** Teams stays Available because CC now keeps the Teams app running, and the new Sonance Console logo is everywhere, including the taskbar and shortcuts. Three more pieces are built and tested in worktrees but **not merged**, waiting on Joe's OK: a cleaner Today tab, four menu placements (Left / Right / Center / Split), and Outlook docked as the Mail tab.
+
+### Done
+- `7bb9b29` **Teams shows Available with CC open:** Stay Available also keeps the Teams app running in the background (`keeplive.ensure_teams_app`: if no `ms-teams.exe` is running it starts it the way Windows' auto-start does; one try every 10 min, gives up after 3; `teams.keep_app_running: false` turns it off). Tested with a stand-in launcher (12 checks).
+- `10646c9` **Sonance Console logo:** a power button whose line is the Sonance Beam (blue ring open at the top, the Beam rising through it), in the rail, the launch / lock / restart screens and the app icon.
+- `6ee08b0` **The new mark shows in Windows:** Windows caches a shortcut's icon by file path, so the redrawn `icon.ico` kept the old picture. The icon is now `console.ico`; each start points CC's own Start menu / desktop / Startup shortcuts and taskbar pins at it and tells Explorer to drop its cached icons. Tested on scratch shortcuts.
+
+### Built, tested, not merged (worktrees next to the repo, uncommitted)
+- **`../CommandCenter-today` (branch `today-clean`)**, for "clean up the today tab" and "smaller font and clean feel more alignments":
+  - New `static/today.css`: one smaller type scale, rows on fixed grids, the ★ in the left gutter, row buttons floating over the right edge on hover / focus, and task priority as a small ▲ / ▼.
+  - Four tiles, plus ones that only show when something needs Joe, with one-line labels ("To reply", "Meetings left", "Uncommitted").
+  - Card heads on one row. The hour grid's head has Yesterday / Calendar / Block time, and clicking a meeting opens Prep. The Schedule list steps aside where the hour grid shows (72rem+).
+  - Also changes app.js, daily.js, daycal.js, offhours.js and index.html.
+  - Layout audit OK at 8 sizes. Previews in its `tools/preview/out/`: `today-joe-crop.png`, `today-uw-crop.png`, `hover.png`.
+  - **PROJECT.md not yet updated for it:** do that when merging.
+- **`../CommandCenter-rails` (branch `rails`)**, for "split the menu left and right" and "Left, Right, Center, Split":
+  - `<html data-rails>` takes one of four values:
+    - **Split** (the default): the COMMS rail on the left, the WORK rail on the right (`#rail-2`).
+    - **Left**.
+    - **Right**.
+    - **Center**: one rail between the two panes that moves with the splitter. With one pane it falls back to Left.
+  - Picked from ⇆ at the rail's foot, Tools ▾ > Menu, or Ctrl+K "Menu: …". Stored in localStorage `cc.layout.rails`. The side window always uses Left.
+  - `layout_audit.py --rails` checks all four: OK at 8 sizes. PROJECT.md updated. Previews: `menus-preview.png`, `menus-center-preview.png`.
+- **`../CommandCenter-outlook` (branch `outlook-mail`)**, for "auto embed outlook like we do with teams ... replace the mail tab with the embed":
+  - The Mail tab is Joe's classic Outlook, docked as a floating window (never a child window, so killing CC can't close Outlook).
+  - It docks by itself while Outlook runs: a watcher checks every 3 s, the "Dock Outlook here automatically" switch is kv `outlook:autodock`, and a window Joe undocks isn't taken back.
+  - Bar: ✉ Mail, 📅 Calendar, ▤ List (Console's own list as before; ◧ Outlook switches back) and Undock.
+  - View on an alert or follow-up selects that email in Outlook (`outlook.show_item`).
+  - While Outlook is pinned in the side window it moves there, and comes back when unpinned or when the side window closes.
+  - privacy.py entry added; PROJECT.md updated.
+  - Tested with a stand-in Outlook window on a test copy (25 of 25 checks) and the layout audit. **Not tried with Joe's real Outlook.**
+- **To land them:**
+  1. Commit each branch.
+  2. Merge them into main one at a time. All three touch app.js, PROJECT.md and index.html; expect conflicts there.
+  3. Re-run `layout_audit.py`.
+  4. Remove the worktrees and branches.
+
+### Decisions
+- Center menu = one rail between the panes (Joe's answer), not a rail centred in the header.
+- Split stays the default menu placement.
+- The Mail tab becomes Outlook, with Console's own list one click away (▤ List) for Spam, Snooze and threads.
+- Visual changes wait until Joe has seen the previews before they go on main.
+
+### Waiting on a restart
+- `6ee08b0` (console.ico and the shortcut / pin fix). The live app started 11-30 10:56, so `7bb9b29` and `10646c9` are already live.
+- Main is clean: **safe to restart now**. The worktrees are separate folders and don't touch the live app.
+
+### Waiting on Joe
+- [ ] Look at the previews and say "merge" (or what to change) for today-clean, rails and outlook-mail.
+- [ ] After the restart: if the taskbar still shows the old mark or the name "Command Center", unpin and pin again.
+- [ ] Once outlook-mail is merged: check the Mail tab with his real Outlook (docking, ✉ / 📅, View selecting the email, Undock).
+- [ ] Try a Teams meeting in the **Meeting** tab with the C920e (Teams app not in a call).
+- [ ] Donta tab: Sign in, approve "Command Center" in Donta's Approvals, Compare again.
+
+### Known issues
+- The preview build shows a "Not in the preview's sample data" dialog on some tabs (on main too; preview only).
+- `tools/preview/check.py` is still stale (see the 11-23 entry).
+
+### Incidents
+- None.
+
 ## 2026-11-23 to 2026-11-30 (one long session, on and off)
 
 **Summary:** CC is now **Sonance Console**: Pulse's Glass look, a Pulse-style left rail, a 3D "sound coming and going" launch screen, and the neon look retired. Also a Donta test tab, a fix for Teams' camera and microphone being blocked, and full screen remembering its screen for the new 49" display. All live since Joe's restart at 9:22 AM on 11-30.
