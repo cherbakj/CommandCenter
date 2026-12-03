@@ -12,7 +12,11 @@
      one-line label in sentence case; red only when urgent.
    - Rows: no source tags and no Urgent pill (the red rail marks it); a task's priority as a small ▲ / ▼ marker.
    - Meetings once: where the hour grid has its column (72rem+), the Schedule list steps aside; the grid's head has
-     Yesterday and Block time, and a meeting in it opens its Prep card (daycal.js). */
+     Yesterday and Block time, and a meeting in it opens its Prep card (daycal.js).
+   - A header, then columns (Joe's call 2026-12-03: "clean and more inline with content from a header to columnized
+     sections"): the time, the weather and the counters are one band across the whole width (.a-strip is the panel),
+     and on a wide pane the cards below are three even columns that start and end together: Needs you | Tasks over
+     Teams | Today's calendar. */
 
 /* ---- top strip ---- */
 #tab-today .clock .sec, #tab-today .a-clock .xp { display: none; }
@@ -105,3 +109,55 @@
 @container pane (min-width: 72rem) {
   #tab-today .t-col > .a-sched { display: none; }
 }
+
+/* ---- the header band: one panel, time | weather | counters in a row (they wrap under the time when tight) ---- */
+#tab-today .a-strip {
+  display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: .5rem 1.1rem; padding: .5rem .8rem; min-height: 0;
+}
+/* sized by its content here (not a size container, which would collapse it): time | weather side by side */
+#tab-today .a-now { flex: none; container-type: normal; padding: 0; background: none; border: 0; box-shadow: none; }
+#tab-today .now-in { grid-template-columns: auto auto; column-gap: .9rem; align-items: center; }
+#tab-today .now-in .a-weather { border-left: 1px solid var(--line); padding-left: .9rem; }
+/* the weather on one row: icon, temperature, sky, then the place switch (meters and hours stay off, as above) */
+#tab-today .a-weather { container-type: normal; display: flex; align-items: center; gap: .7rem; }
+#tab-today .a-weather .weather-main { order: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: .45rem; margin: 0; }
+#tab-today .a-weather .weather-head { order: 2; margin: 0; }
+#tab-today .a-weather .w-desc { white-space: nowrap; }
+#tab-today .a-now .panel-label { display: none; }
+#tab-today .a-stats { flex: 1 1 24rem; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; gap: .4rem; }
+#tab-today .a-stats .stat { flex: 0 1 auto; }
+@container pane (max-width: 44rem) {
+  #tab-today .a-stats { justify-content: flex-start; }
+}
+
+/* ---- wide pane: three even columns under the header (the column boxes step aside so the cards share one grid) ---- */
+@container pane (min-width: 72rem) {
+  #tab-today .t-col { display: contents; }
+  #tab-today .today-layout {
+    grid-template-areas: "strip strip strip" "needs tasks day" "needs teams day";
+    grid-template-rows: auto fit-content(48%) minmax(0, 1fr);
+  }
+  #tab-today .a-needs, #tab-today .a-teams, #tab-today .a-tasks-c, #tab-today .a-day { max-height: none; min-height: 0; }
+}
+
+/* the counters: one line beside the weather on a wide pane (a label shortens before a tile wraps), their own even
+   row under the time and weather on a narrower one */
+#tab-today .a-stats .stat { min-width: 0; }
+@container pane (min-width: 72rem) {
+  #tab-today .a-strip { flex-wrap: nowrap; }
+  #tab-today .a-stats { flex: 1 1 0; flex-wrap: nowrap; gap: .3rem; }
+  :root #tab-today .a-stats .stat { padding: .3rem .5rem; gap: .4rem; }
+}
+@container pane (max-width: 71.99rem) {
+  #tab-today .a-stats { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container pane (min-width: 52rem) and (max-width: 71.99rem) {
+  #tab-today .a-stats { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+#tab-today .tw-urgent { white-space: nowrap; }
+/* (layout audit) the counters may shrink below their content on one row (a label shortens); the hour grid's head
+   lets its label give way so Yesterday / Calendar / + stay inside a narrow column */
+#tab-today .a-stats { min-width: 0; }
+#tab-today .a-day > .panel-head .panel-label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#tab-today .a-day > .panel-head > * { flex-shrink: 0; }
+#tab-today .a-day > .panel-head > .panel-label { flex-shrink: 1; }
