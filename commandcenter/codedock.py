@@ -109,6 +109,7 @@ class CodeDock(NativeOverlay):
     NAME = "VS Code dock"
     SITES = ("code",)
     INTERVAL_MS = 500
+    STUCK_DISABLED_S = 3.0  # a docked VS Code left disabled this long with no dialog open gets its input back
 
     def __init__(self, app):
         super().__init__(app)
@@ -123,6 +124,7 @@ class CodeDock(NativeOverlay):
         self.extra_args: list[str] = []    # tests: a separate VS Code profile (--user-data-dir ...)
         self._seen: set[int] = set()
         self._fitted = None
+        self._disabled_since = 0.0
         self._timer = None
         self._dock_lock = threading.RLock()
         self._hooks = False
@@ -537,6 +539,10 @@ class CodeDock(NativeOverlay):
                 return
             self.hung = bool(ctypes.windll.user32.IsHungAppWindow(hwnd))
             if not self.hung:
+                with self._dock_lock:
+                    pid = (self.docked.get(hwnd) or {}).get("pid")
+                if pid:
+                    self._unstick(hwnd, pid)
                 if win32gui.IsIconic(hwnd) or ctypes.windll.user32.IsZoomed(hwnd):
                     win32gui.ShowWindow(hwnd, win32con.SW_SHOWNOACTIVATE)  # back to filling the stage
                     self._fitted = None
@@ -550,6 +556,32 @@ class CodeDock(NativeOverlay):
             self._tidy()
         except Exception as e:
             log.warning("VS Code dock: check failed (%s)", type(e).__name__)
+
+    def _unstick(self, hwnd: int, pid: int, now: float | None = None) -> bool:
+        """VS Code (Electron) disables its window while one of its dialogs is open and enables it again when the dialog
+        closes. Seen 2026-12-03: a docked VS Code stayed disabled with no dialog anywhere, through Undock, docking again
+        and restarts, so every click went through it to the panel behind and it couldn't be used. A docked window that
+        has been disabled for STUCK_DISABLED_S while its process shows no dialog (no enabled pop-up, no visible owned
+        window, no message box) gets its input back. While a real dialog is open nothing is changed. True if it did."""
+        user32 = ctypes.windll.user32
+        if user32.IsWindowEnabled(wintypes.HWND(hwnd)):
+            self._disabled_since = 0.0
+            return False
+        now = time.monotonic() if now is None else now
+        if not self._disabled_since:
+            self._disabled_since = now
+            return False
+        if now - self._disabled_since < self.STUCK_DISABLED_S:
+            return False
+        if win32gui.GetWindow(hwnd, win32con.GW_ENABLEDPOPUP):
+            return False
+        for h in _windows_of(pid):
+            if h != hwnd and (win32gui.GetWindow(h, win32con.GW_OWNER) or win32gui.GetClassName(h) == "#32770"):
+                return False  # a dialog of VS Code's is up: it's disabled on purpose
+        user32.EnableWindow(wintypes.HWND(hwnd), True)
+        self._disabled_since = 0.0
+        log.info("VS Code dock: a docked VS Code window was left disabled with no dialog open; input is back on (pid %s)", pid)
+        return True
 
     def _tidy(self):
         """A new window of a docked VS Code (a file dialog, a message box, another VS Code window) is brought in front
