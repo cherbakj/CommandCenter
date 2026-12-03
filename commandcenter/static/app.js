@@ -286,6 +286,21 @@ const layout = (() => {
   };
 })();
 
+// WORK full screen (Joe's call 2026-12-03: "allow a work section to take up an entire screen where comms can be on the
+// secondary screen"): the main window shows only WORK (one pane, or Work | Work), and the COMMS tabs are pinned to the
+// side window on the other screen (Teams and Outlook whole). The side window's pins from before are put back when it's
+// turned off. It applies only while the side window is on show: with one screen left (it closes, still wanted) the main
+// window is as before until the second screen is back. Closing the side window yourself turns it off. Opening a COMMS
+// tab here (Ctrl+K, a link) still shows it, until a WORK tab is picked. localStorage cc.layout.workScreen {on, prev}.
+const WS_SIDE_TABS = ["today", "alerts", "outlook", "calendar", "teams", "pulse-feedback", "personal"];
+const ws = {
+  cur: (() => { try { const v = JSON.parse(store.get("cc.layout.workScreen") || "null"); return v && v.on === true ? v : null; } catch { return null; } })(),
+  sideShown: false,  // the side window is open now (loadSide)
+  peek: false,       // a COMMS tab opened here while it's on
+};
+const workScreenOn = () => !SIDE && !!ws.cur && ws.sideShown;
+const saveWorkScreen = () => store.set("cc.layout.workScreen", ws.cur ? JSON.stringify(ws.cur) : null);
+
 const navButton = (id) => document.querySelector(`.nav-group button[data-tab="${CSS.escape(id)}"]`);
 const paneOf = (id) => navButton(id)?.closest(".nav-group")?.dataset.pane || PANE_OF[id] || null;
 const tabsIn = (pane) => [...document.querySelectorAll(`#pane-${pane} .pane-body > section.tab`)].map((s) => s.id.slice(4)).filter(tabAllowed);
@@ -315,9 +330,10 @@ function focusSides() {
 
 // Split / Single: not in a narrow window, nor in the focus layout (always two panes), nor in a side window pinned to
 // one group only.
-const splitToggleHidden = () => window.innerWidth < splitMin() || focusOn() || (SIDE && !(tabsIn("comms").length && tabsIn("work").length));
+const splitToggleHidden = () => window.innerWidth < splitMin() || focusOn() || workScreenOn() || (SIDE && !(tabsIn("comms").length && tabsIn("work").length));
 function wantSplit() {
   if (SIDE && !(tabsIn("comms").length && tabsIn("work").length)) return false;  // pins in one group only: one pane
+  if (workScreenOn() && !focusOn()) return false;  // WORK full screen: one pane (Work | Work keeps its two)
   return window.innerWidth >= splitMin() && (focusOn() || store.get("cc.layout.mode") !== "single");
 }
 
@@ -463,6 +479,9 @@ function flipSides() {
 function applyLayout() {
   if (SIDE) placeSideTabs();
   placeFocusTab();
+  const wsOn = workScreenOn();
+  if (!wsOn) ws.peek = false;
+  if (wsOn && !focusOn() && !ws.peek) layout.shown = "work";
   layout.split = wantSplit();
   const main = $("#workspace");
   main.classList.toggle("ws-split", layout.split);
@@ -492,6 +511,7 @@ function applyLayout() {
   }
   const fresh = [...nowVisible].filter((id) => !layout.visible.has(id));
   layout.visible = nowVisible;
+  renderWorkScreenRail(wsOn);
   const toggle = $("#layout-toggle");
   toggle.hidden = splitToggleHidden();
   toggle.textContent = layout.split ? "◧ Split" : "▭ Single";
@@ -557,6 +577,33 @@ function navDrops() {
   }
 }
 
+// WORK full screen: COMMS's own tabs leave the rail (one opened here anyway stays while it shows), and one line in
+// their place brings the side window forward.
+function renderWorkScreenRail(on) {
+  document.body.classList.toggle("work-screen", on);
+  for (const b of document.querySelectorAll(".nav-group button[data-tab]")) {
+    b.classList.toggle("ws-away", on && homeOf(b.dataset.tab) === "comms" && !b.classList.contains("active"));
+  }
+  let link = $("#ws-comms");
+  if (!on) { if (link) link.hidden = true; return; }
+  if (!link) {
+    const NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "nav-ico");
+    svg.setAttribute("aria-hidden", "true");
+    for (const d of ["M14 3h7v7", "M10 14 21 3", "M19 14v6H4V5h6"]) {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    link = el("button", { id: "ws-comms", type: "button", class: "ws-comms", title: "COMMS is on the side window: bring it forward",
+      onclick: () => setSideOpen(true) }, svg, el("span", { class: "nav-text" }, "On the side screen"));
+    $("#nav-comms .nav-label").after(link);
+  }
+  link.hidden = false;
+}
+
 function runLoaders(ids) { for (const id of ids) loaders[id]?.(); }
 
 function openTab(name) {
@@ -568,6 +615,7 @@ function openTab(name) {
   }
   layout.active[pane] = name;
   layout.shown = pane;
+  if (!SIDE) ws.peek = workScreenOn() && pane === "comms" && !focusOn();
   saveLayoutTabs();
   const fresh = applyLayout();
   runLoaders(new Set([name, ...fresh]));  // the clicked tab always reloads, as before
@@ -3247,6 +3295,13 @@ const SIDE_LABELS = { today: "Today", alerts: "Alerts", mail: "Mail", calendar: 
 let sideInfo = null;
 async function loadSide() {
   try { sideInfo = await api("/api/window/side"); } catch { sideInfo = null; }
+  if (!SIDE && sideInfo) {
+    const was = workScreenOn();
+    ws.sideShown = !!sideInfo.shown;
+    // the side window closed by its X (no longer wanted): WORK full screen ends and its pins go back
+    if (ws.cur && sideInfo.available && !sideInfo.open) await setWorkScreen(false);
+    else if (was !== workScreenOn() && layout.ready) runLoaders(applyLayout());
+  }
   if (SIDE) {
     side.tabs = new Set(sideInfo?.tabs || []);
     side.ready = true;
@@ -3267,6 +3322,44 @@ async function setSidePins(tabs) {
 async function setSideOpen(open) {
   await guarded(async () => { sideInfo = await api("/api/window/side", { open }); renderSideButton(); });
 }
+// WORK full screen on: the side window gets the COMMS tabs (Teams and Outlook whole) and opens; off: its pins from
+// before come back, and it closes again if it wasn't open.
+async function setWorkScreen(on) {
+  if (SIDE) return;
+  if (on) {
+    if (!sideInfo?.available) { toast("WORK full screen needs the desktop app"); return; }
+    if ((sideInfo.monitors || 1) < 2 && !sideInfo.shown) { toast("WORK full screen needs a second screen for COMMS"); return; }
+    const prev = ws.cur?.prev || { tabs: sideInfo.tabs || [], full: !!sideInfo.full_teams, open: !!sideInfo.shown };
+    const pins = WS_SIDE_TABS.filter((t) => (sideInfo.pinnable || WS_SIDE_TABS).includes(t));
+    await guarded(async () => {
+      sideInfo = await api("/api/window/side", { tabs: pins, full_teams: true, open: true });
+      ws.cur = { on: true, prev };
+      saveWorkScreen();
+    });
+  } else {
+    if (!ws.cur) return;
+    const prev = ws.cur.prev || {};
+    ws.cur = null;
+    saveWorkScreen();
+    await guarded(async () => {
+      const pinnable = sideInfo?.pinnable || [];
+      const body = { tabs: (Array.isArray(prev.tabs) ? prev.tabs : []).filter((t) => pinnable.includes(t)), full_teams: !!prev.full };
+      if (!prev.open && sideInfo?.shown) body.open = false;
+      sideInfo = await api("/api/window/side", body);
+    });
+  }
+  ws.sideShown = !!sideInfo?.shown;
+  ws.peek = false;
+  renderSideButton();
+  runLoaders(applyLayout());
+}
+const workScreenItem = () => (sideInfo?.available && (sideInfo.monitors > 1 || ws.cur)) ? {
+  label: ws.cur ? "WORK full screen: turn off" : "WORK full screen, COMMS on the side screen",
+  hint: ws.cur ? "COMMS comes back here; the side window's pins go back" : "COMMS tabs move to the side window on your other screen",
+  run: () => setWorkScreen(!ws.cur),
+} : null;
+if (!SIDE) setInterval(() => { if (ws.cur && !document.hidden) loadSide(); }, 10000);  // a screen gone or back
+
 function renderSideEmpty() {
   if (!SIDE) return;
   let note = $("#side-empty");
@@ -3324,6 +3417,7 @@ if (SIDE) {
     ? { group: "Commands", label: "Close side window", hint: "the second-screen window", run: () => setSideOpen(false) }
     : { group: "Commands", label: "Open side window (second screen)", hint: "pinned tabs on your other screen", run: () => setSideOpen(true) }]);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadSide(); });
+  extraPaletteSources.push(() => { const w = workScreenItem(); return w ? [{ group: "Commands", ...w }] : []; });
 }
 // ---- Tools ▾ (Joe's call 2026-11-04): Snip, the side window and the switches in one menu on the right, so the header's
 // room goes to the tabs. Their own buttons stay in the page, hidden (style.css), with all their logic: the menu shows
@@ -3351,6 +3445,8 @@ function toolItems() {
     plain("✂ Snip screen", () => $("#snip-btn")?.click(), "Copy part of the screen to the clipboard (Win+Shift+S)"),
     plain("✂ Snip in 3 seconds", () => CC.snip?.(3), "Time to open a menu first"),
     side && toggle(side, "⧉ Side window (second screen)"),
+    workScreenItem() && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!ws.cur), onclick: () => setWorkScreen(!ws.cur),
+      title: workScreenItem().hint }, ws.cur && !ws.sideShown ? "▣ WORK full screen (waiting for the second screen)" : "▣ WORK full screen, COMMS on the side screen"),
     split && toggle(split, "◧ Split: COMMS | WORK side by side"),
     focusLayout && toggle(focusLayout, focusOn() ? `⧉ Work | Work: ${labelOf(focusSides().left)} | ${labelOf(focusSides().right)}` : `⧉ Work | Work: ${labelOf(layout.pair.left)} | ${labelOf(layout.pair.right)}`),
     focusLayout && plain("⧉ Pick two WORK tabs side by side…", workPairDialog, "Any two WORK tabs, e.g. Websites | ScreenConnect"),

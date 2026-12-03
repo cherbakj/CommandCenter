@@ -64,6 +64,16 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
 .rail .nav-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 :root .rail .nav-group button[data-tab] .badge { margin-left: auto; flex: none; }
 
+/* WORK full screen (app.js renderWorkScreenRail): COMMS's tabs leave the rail; one quiet line brings the side window forward. */
+:root .rail .nav-group button[data-tab].ws-away { display: none; }
+:root .rail .ws-comms {
+  display: flex; align-items: center; gap: .65rem; width: 100%; min-width: 0; margin: 0; padding: .42rem .6rem;
+  font: 500 .74rem/1.35 var(--font-ui); text-align: left; white-space: nowrap; color: var(--dim);
+  background: transparent; border: 1px dashed var(--line); border-radius: .55rem; box-shadow: none;
+}
+:root .rail .ws-comms:hover { color: var(--text); border-color: rgb(var(--accent-rgb) / .4); }
+:root .rail .ws-comms[hidden] { display: none; }
+
 /* You, at the foot (Pulse .dash-rail-foot / .dash-rail-me). */
 .rail-foot { flex: none; display: flex; align-items: center; gap: .6rem; padding: .7rem .8rem .8rem; border-top: 1px solid var(--line); min-width: 0; }
 .rail-foot #profile-slot { display: flex; flex: none; }
@@ -79,6 +89,7 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
   .rail .navs { padding: .1rem .4rem .8rem; }
   :root .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
   :root .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
+  :root .rail .ws-comms { justify-content: center; padding: .55rem 0; }
   :root .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
   .rail-foot { justify-content: center; padding: .7rem 0 .8rem; }
 }
