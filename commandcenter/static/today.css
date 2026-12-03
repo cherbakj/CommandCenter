@@ -58,6 +58,10 @@
 @container follow (max-width: 40rem) {
   #tab-today .list li.fu-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who age" "subj subj"; }
 }
+/* the Teams card is its own container (teamsrecent): narrow, the message gets a line of its own too */
+@container teamsrecent (max-width: 34rem) {
+  #tab-today .list li.fu-row.teams-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who age" "subj subj"; }
+}
 /* the row's buttons: over its right edge on hover / focus, on a solid backing */
 #tab-today .fu-acts, #tab-today .task > .actions, #tab-today #agenda li > .actions {
   position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); z-index: 1; gap: .25rem; padding: .15rem .2rem .15rem .9rem;
@@ -144,9 +148,10 @@
    row under the time and weather on a narrower one */
 #tab-today .a-stats .stat { min-width: 0; }
 @container pane (min-width: 72rem) {
-  #tab-today .a-strip { flex-wrap: nowrap; }
-  #tab-today .a-stats { flex: 1 1 0; flex-wrap: nowrap; gap: .3rem; }
-  :root #tab-today .a-stats .stat { padding: .3rem .5rem; gap: .4rem; }
+  /* one row when the counters fit whole; otherwise they go under the time as a row of their own (never cut off) */
+  #tab-today .a-strip { flex-wrap: wrap; }
+  #tab-today .a-stats { flex: 1 1 auto; flex-wrap: nowrap; gap: .3rem; }
+  :root #tab-today .a-stats .stat { flex: none; padding: .3rem .5rem; gap: .4rem; }
 }
 @container pane (max-width: 71.99rem) {
   #tab-today .a-stats { flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
