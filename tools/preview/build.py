@@ -120,7 +120,33 @@ def main() -> int:
     print(f"wrote {OUT} ({size:,} bytes, {size / 1024:.1f} KB)")
     print("scripts:", ", ".join(["mock.js"] + scripts))
     print("styles:", ", ".join(styles + ["preview.css"]))
+    if "--demo" in sys.argv[1:]:
+        demo_folder(page)
     return 0
+
+
+def demo_folder(page: str):
+    """--demo also writes out/demo/, the files of the "Sonance Console demo" artifact: index.html (two tabs: the
+    Overview report from demo_index.html, and the Demo), demo.html (this preview) and today.jpg (the Today tab at
+    1440x900, shot in headless Edge, for the Overview)."""
+    folder = HERE / "out" / "demo"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "index.html").write_text((HERE / "demo_index.html").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
+    (folder / "demo.html").write_text(page, encoding="utf-8", newline="\n")
+    from io import BytesIO
+
+    from PIL import Image
+    from playwright.sync_api import sync_playwright
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel="msedge", headless=True)
+        tab = browser.new_page(viewport={"width": 1440, "height": 900})
+        tab.add_init_script("try { sessionStorage.setItem('cc.preview.note', 'hidden'); } catch {}")
+        tab.goto((folder / "demo.html").as_uri())
+        tab.wait_for_timeout(2500)
+        png = tab.screenshot()
+        browser.close()
+    Image.open(BytesIO(png)).convert("RGB").save(folder / "today.jpg", quality=86, optimize=True, progressive=True)
+    print(f"wrote {folder} (index.html, demo.html, today.jpg)")
 
 
 if __name__ == "__main__":

@@ -872,4 +872,9 @@
     });
   };
   document.getElementById("preview-note") ? wireNote() : document.addEventListener("DOMContentLoaded", wireNote, { once: true });
+  // The demo artifact's Overview tab (demo_index.html) opens a tab here by name; only from the page that framed this one.
+  window.addEventListener("message", (e) => {
+    const tab = e.source === window.parent && e.data && typeof e.data.openTab === "string" ? e.data.openTab : "";
+    if (/^[a-z-]{2,24}$/.test(tab)) window.CC?.openTab(tab);
+  });
 })();

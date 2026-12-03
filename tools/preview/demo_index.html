@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonance Console demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap">
+<style>
+/* VOICE: a product brief for a manager: plain, confident, every claim true to the build (tools/preview/demo_index.html).
+   IDEA: Sonance's own product spec sheet: the brand bar, one hero picture, then capabilities with "see it" links.
+   PICTURE: the real Today screen (today.jpg, sample data), and a sources -> Console -> you flow.
+   COLOUR and TYPE: Sonance charcoal with Sonance Blue and Foundation green; Montserrat, tabular figures.
+   LAYOUT: a sticky brand bar with two tabs (Overview | Demo); the Demo tab is the app itself in a frame. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#1a1f24);--panel:light-dark(#f3f5f6,#242a31);--panel2:light-dark(#e8ecee,#2d343c);
+  --ink:light-dark(#1a1f24,#eef1f3);--muted:light-dark(#56616b,#9aa5ad);--line:light-dark(#d9dfe3,#3a434c);
+  --blue:#00a3e1;--blue-ink:light-dark(#0077a8,#3cc0f0);--green:#00b2a9;--bar:#1a1f24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Montserrat","Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-x:clip}
+a{color:var(--blue-ink)}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:18px;padding:0 max(3vw,14px);height:58px;background:var(--bar);color:#fff;border-bottom:1px solid #2d343c}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.01em;white-space:nowrap}
+.brand svg{width:30px;height:30px;flex:none}
+.brand small{display:block;font-size:10px;font-weight:600;letter-spacing:.24em;color:#9aa5ad;line-height:1}
+.brand b{display:block;font-size:17px;line-height:1.15}
+.tabs{display:flex;gap:4px;margin-left:auto;padding:4px;border-radius:999px;background:#242a31}
+.tabs button{font:600 14px "Montserrat",sans-serif;color:#c9d1d6;background:none;border:0;border-radius:999px;padding:0 20px;min-height:40px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.tabs button:focus-visible,.btn:focus-visible,.shot:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.note{font-size:12px;color:#9aa5ad;white-space:nowrap}
+.view[hidden]{display:none}
+.band{padding:clamp(28px,4vw,60px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
+h1{font-size:clamp(32px,4vw,48px);line-height:1.05;margin:0 0 18px;text-wrap:balance;font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;margin:0 0 10px;text-wrap:balance;font-weight:750}
+h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
+.lede{font-size:18px;color:var(--muted);max-width:60ch;margin:0 0 26px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.facts li{padding:14px 16px;border-radius:12px;background:var(--panel)}
+.facts b{display:block;font-size:26px;line-height:1.1;color:var(--blue-ink)}
+.facts span{font-size:14px;color:var(--muted)}
+.shot{display:block;width:100%;padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;background:#1a1f24;box-shadow:0 24px 60px -24px rgb(0 0 0/.55),0 0 0 1px rgb(255 255 255/.06)}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:1440/900}
+.cap{font-size:13px;color:var(--muted);margin-top:10px}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch;margin-top:22px}
+.col{background:var(--panel);border-radius:14px;padding:18px}
+.col h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.col ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.col li{padding:9px 12px;border-radius:9px;background:var(--bg);font-size:15px;font-weight:600}
+.col li span{display:block;font-weight:500;font-size:13px;color:var(--muted)}
+.col.hub{background:var(--bar);color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;gap:10px}
+.col.hub h3{color:#9aa5ad}
+.col.hub svg{width:72px;height:72px}
+.col.hub p{margin:0;font-size:14px;color:#c9d1d6;max-width:28ch}
+.arrow{align-self:center;color:var(--blue);font-size:28px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
+.card{display:flex;flex-direction:column;padding:22px;border-radius:14px;background:var(--panel)}
+.card ul{margin:0 0 16px;padding-left:20px;color:var(--ink)}
+.card li{margin:4px 0;font-size:15px}
+.card .btn{margin-top:auto;align-self:flex-start}
+.btn{font:600 14px "Montserrat",sans-serif;color:var(--blue-ink);background:none;border:1.5px solid currentColor;border-radius:999px;padding:0 18px;min-height:44px;cursor:pointer}
+.btn.solid{background:var(--blue);border-color:var(--blue);color:#fff}
+.sub{color:var(--muted);max-width:70ch;margin:0}
+table{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px 14px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+td:first-child{font-weight:700;width:26%}
+.alt{background:var(--panel)}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:22px}
+.status .card h3 i{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+.foot{font-size:13px;color:var(--muted);padding-bottom:40px}
+#demo-view{height:calc(100dvh - 58px)}
+#demo-view iframe{display:block;width:100%;height:100%;border:0;background:#1a1f24}
+.loading{position:absolute;inset:58px 0 0;display:grid;place-items:center;color:#9aa5ad;background:#1a1f24;font-size:15px}
+@media(max-width:900px){.hero,.grid,.status{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg);justify-self:center}.note{display:none}}
+@media(max-width:600px){.brand b{font-size:15px}.tabs button{padding:0 14px}.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.facts b{font-size:22px}
+  table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;width:auto}.stack td:first-child{padding-top:8px}}
+@media(prefers-reduced-motion:no-preference){.view{animation:in .25s ease-out}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M43 13.95A22 22 0 1 1 21 13.95" fill="none" stroke="#00a3e1" stroke-width="5.2" stroke-linecap="round"/><path transform="translate(17.81 7) scale(.07407) translate(-208 -110)" fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
+    <div><small>SONANCE</small><b>Console</b></div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Views">
+    <button type="button" role="tab" id="tab-overview" aria-controls="overview-view" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-demo" aria-controls="demo-view" aria-selected="false">Demo</button>
+  </div>
+  <span class="note">Sample data only</span>
+</header>
+
+<main id="overview-view" class="view" role="tabpanel" aria-labelledby="tab-overview">
+  <section class="band"><div class="wrap hero">
+    <div>
+      <h1>Sonance Console puts the whole workday in one window</h1>
+      <p class="lede">A desktop app built in-house. It brings Outlook, Teams, Pulse, Asana, SQL Server and the development tools into a single screen, works out what needs attention first, and checks every outgoing action before it happens. It runs only on its user's own PC.</p>
+      <ul class="facts">
+        <li><b>8</b><span>work systems in one window</span></li>
+        <li><b>15</b><span>tabs, split into Comms and Work</span></li>
+        <li><b>1 screen</b><span>for the day: follow-ups, meetings, tasks, Teams</span></li>
+        <li><b>0</b><span>emails or data changes sent without a review step</span></li>
+      </ul>
+    </div>
+    <div>
+      <button type="button" class="shot" data-go="today" aria-label="Open the Today tab in the demo"><img src="today.jpg" alt="The Today tab: follow-ups, schedule, tasks, Teams messages and the day's calendar on one screen" width="1440" height="900"></button>
+      <p class="cap">The Today tab, with made-up sample data. Click it to try the demo.</p>
+    </div>
+  </div></section>
+
+  <section class="band alt"><div class="wrap">
+    <h2>It reads every system, then shows only what needs you</h2>
+    <p class="sub">Console checks each source on a schedule, in the background, and turns it into one list of what to do next. The full apps stay a click away, docked inside their own tabs.</p>
+    <div class="flow">
+      <div class="col"><h3>Reads from</h3><ul>
+        <li>Outlook<span>mail, calendar, tasks</span></li>
+        <li>Microsoft Teams<span>chats, mentions, meetings</span></li>
+        <li>Pulse<span>tickets and the site</span></li>
+        <li>Asana and SQL Server<span>tasks, the Toolkit, SSMS</span></li>
+        <li>VS Code, ScreenConnect, Okta apps<span>docked in their tabs</span></li>
+      </ul></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="col hub"><h3>Sonance Console</h3>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M43 13.95A22 22 0 1 1 21 13.95" fill="none" stroke="#00a3e1" stroke-width="5.2" stroke-linecap="round"/><path transform="translate(17.81 7) scale(.07407) translate(-208 -110)" fill="#00a3e1" d="M583.26,450.92h-68.73l-116.01-252.86-116.65,252.86h-66.2L371.09,118.1h56.74l155.43,332.81Z"/></svg>
+        <p>Sorts by urgency, removes the noise, and checks every outgoing action before it goes.</p></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="col"><h3>You get</h3><ul>
+        <li>One Today screen<span>what needs a reply, what's next</span></li>
+        <li>Alerts that matter<span>only when you're named, one per thread</span></li>
+        <li>Reminders on time<span>meetings, personal, phishing tests</span></li>
+        <li>Safe replies and changes<span>preview, then a deliberate click</span></li>
+        <li>End-of-day carry over<span>open items moved to tomorrow</span></li>
+      </ul></div>
+    </div>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>What it can do</h2>
+    <p class="sub">Each area below is in the demo. The buttons open it there.</p>
+    <div class="grid">
+      <article class="card"><h3>Today: the day on one screen</h3><ul>
+        <li>Follow-ups grouped by urgency: urgent people, emails that need a reply, replies still owed to you, flagged mail, important senders</li>
+        <li>The schedule with Join and Prep buttons, the day as an hour grid, and the next meeting always in the header</li>
+        <li>Outlook, To Do and Asana tasks together, sorted by priority; drag a task onto free time to block it</li>
+        <li>Recent Teams messages and mentions, weather, and counters that jump to what they count</li>
+      </ul><button type="button" class="btn" data-go="today">See Today</button></article>
+
+      <article class="card"><h3>Mail: faster to read, safer to answer</h3><ul>
+        <li>Unread first, conversations grouped, automated notices folded away, and search across Inbox and Sent</li>
+        <li>Every reply is previewed with its sender, recipients and subject, and outside recipients flagged, before a deliberate Send</li>
+        <li>Spam blocks for outside senders, with a preview of what they'll catch and Undo</li>
+        <li>Spots company phishing-test emails by their verified signature (all 17 found, nothing else flagged, across about 6,500 emails) and reminds you to report them</li>
+        <li>In the desktop app, the real Outlook is docked right in the Mail tab</li>
+      </ul><button type="button" class="btn" data-go="mail">See Mail</button></article>
+
+      <article class="card"><h3>Alerts and reminders that respect your attention</h3><ul>
+        <li>Mail alerts only when an email names you (or comes from someone you mark urgent); one alert per conversation, not one per email</li>
+        <li>Meeting pop-up 5 minutes before, with Join and a Prep card: attendees, recent mail, open follow-ups</li>
+        <li>Focus mode holds back everything but high priority; reminders don't jump in front while you're on a call or sharing your screen</li>
+        <li>Morning briefing, end-of-day wrap-up, and one click to carry open items over to tomorrow</li>
+      </ul><button type="button" class="btn" data-go="alerts">See Alerts</button></article>
+
+      <article class="card"><h3>Calendar and meetings</h3><ul>
+        <li>A 10-day view laid out like Outlook's week, with dated follow-ups and tasks alongside the meetings</li>
+        <li>Block focus time in two clicks; lunch blocks are recognised and never count as meetings</li>
+        <li>New: Teams meetings joined inside Console, in a tab of their own, so chats stay free during a call</li>
+      </ul><button type="button" class="btn" data-go="calendar">See Calendar</button></article>
+
+      <article class="card"><h3>Teams without the noise</h3><ul>
+        <li>Unread direct messages and @mentions counted and listed, with the newest message from each</li>
+        <li>Teams on the web inside the tab: Open chat goes straight to the conversation</li>
+        <li>Stay Available keeps your status green during work hours, and turns itself off at 5 PM</li>
+      </ul><button type="button" class="btn" data-go="teams">See Teams</button></article>
+
+      <article class="card"><h3>Pulse tickets tracked to the day</h3><ul>
+        <li>Pulse Feedback tickets assigned to you, aged in business days, with warning and overdue levels</li>
+        <li>New or changed tickets raise an alert; a daily nudge when something is ageing</li>
+        <li>The Pulse site itself, production and dev, in its own tab with its own Okta sign-in</li>
+      </ul><button type="button" class="btn" data-go="pulse-feedback">See Pulse Feedback</button></article>
+
+      <article class="card"><h3>Work tools docked side by side</h3><ul>
+        <li>VS Code with Claude Code, SQL Server Management Studio and ScreenConnect sessions run inside their tabs</li>
+        <li>Any two Work tabs side by side, and a second window for a second screen</li>
+        <li>Docked apps survive a Console restart: open editors, chats and sessions carry on</li>
+        <li>Company web apps from Okta open in tabs, with saved sign-ins filled only on a click</li>
+      </ul><button type="button" class="btn" data-go="vscode">See VS Code</button></article>
+
+      <article class="card"><h3>Toolkit: safe changes in SQL Server</h3><ul>
+        <li>Everyday Shipping, Logi and Customers fixes as forms, not hand-written SQL</li>
+        <li>Every change is one approved row, shown as a before/after comparison and confirmed first</li>
+        <li>Every attempt is logged; the server's certificate is checked before any password is sent</li>
+      </ul><button type="button" class="btn" data-go="toolkit">See Toolkit</button></article>
+
+      <article class="card"><h3>Everyday time savers</h3><ul>
+        <li>Ctrl+K searches everything: commands, meetings, mail, Teams and Pulse tickets</li>
+        <li>Triage follow-ups one at a time with single keys; quick capture of a task from any app</li>
+        <li>Yesterday's recap for stand-up, meeting notes that become tasks, and a reminder about uncommitted code</li>
+        <li>An off-hours log of time worked outside 8 to 5</li>
+      </ul><button type="button" class="btn" data-go="today">Try Ctrl+K in the demo</button></article>
+
+      <article class="card"><h3>Personal items kept apart from work</h3><ul>
+        <li>Personal reminders and calendars in a vault locked with the user's own passphrase</li>
+        <li>Privacy mode hides everything personal with one key, for screen shares</li>
+        <li>Work data and personal data never mix, and personal data never reaches Outlook</li>
+      </ul><button type="button" class="btn" data-go="personal">See Personal</button></article>
+    </div>
+  </div></section>
+
+  <section class="band alt"><div class="wrap">
+    <h2>Built to protect company data</h2>
+    <p class="sub">Console holds mail, chats and ticket details, so it was built to the same standard as anything that touches company systems.</p>
+    <table class="stack">
+      <thead><tr><th>Concern</th><th>How Console handles it</th></tr></thead>
+      <tbody>
+        <tr><td>Who can reach it</td><td>Runs only on the user's own PC, listening on the local machine alone; every request needs a sign-in that lasts one session and must come from the same Windows user. Nothing is hosted online.</td></tr>
+        <tr><td>Passwords and keys</td><td>Kept in Windows Credential Manager or the personal vault, never in settings files, the database or logs.</td></tr>
+        <tr><td>Data on disk</td><td>Work data is encrypted with Windows' own data protection; personal data with AES-256 under the user's own passphrase. Each kind of data has a retention limit.</td></tr>
+        <tr><td>Logs</td><td>Record counts, ids and types only, never subjects, message text or addresses.</td></tr>
+        <tr><td>Anything outward</td><td>Sending mail, moving mail and SQL changes always show a preview and wait for a deliberate confirm.</td></tr>
+        <tr><td>Production systems</td><td>Pulse is read through a read-only database role. Toolkit writes are limited to one approved row at a time, and every attempt is logged.</td></tr>
+        <tr><td>Embedded sites</td><td>Each web app runs in its own isolated browser profile, limited to its own addresses; camera and microphone are refused except inside a Teams meeting.</td></tr>
+      </tbody>
+    </table>
+  </div></section>
+
+  <section class="band"><div class="wrap">
+    <h2>Where it stands</h2>
+    <div class="status">
+      <article class="card"><h3><i style="background:#5cb82e"></i>In daily use</h3><p class="sub">Console runs every workday on one PC, across a laptop, an ultrawide and a 49-inch screen. Every change is tested on a separate copy with stand-in windows and sample data before it goes live, and the layout is checked at 8 screen sizes.</p></article>
+      <article class="card"><h3><i style="background:#e8b84b"></i>Being proven</h3><p class="sub">New and not yet tried against the real thing: Outlook docked in the Mail tab, and Teams meetings with camera and microphone inside the Meeting tab.</p></article>
+      <article class="card"><h3><i style="background:#00a3e1"></i>Experiments</h3><p class="sub">A read-only voice assistant (the Voice tab) that answers questions about mail, meetings and tickets. It can't send or change anything, by design.</p></article>
+    </div>
+    <p style="margin-top:28px"><button type="button" class="btn solid" data-go="today">Open the demo</button></p>
+  </div></section>
+
+  <footer class="band foot"><div class="wrap">The demo runs on invented people, companies, orders and tickets. Nothing in it connects to any real system, and nothing you do in it is sent or saved.</div></footer>
+</main>
+
+<section id="demo-view" class="view" role="tabpanel" aria-labelledby="tab-demo" hidden></section>
+
+<script>
+{
+  const tabs = { overview: document.getElementById("tab-overview"), demo: document.getElementById("tab-demo") };
+  const views = { overview: document.getElementById("overview-view"), demo: document.getElementById("demo-view") };
+  let frame = null, ready = false, pending = null;
+
+  function loadDemo() {
+    if (frame) return;
+    const wait = document.createElement("div");
+    wait.className = "loading";
+    wait.textContent = "Loading the demo…";
+    frame = document.createElement("iframe");
+    frame.title = "Sonance Console demo";
+    frame.src = "demo.html";
+    frame.addEventListener("load", () => {
+      ready = true;
+      wait.remove();
+      if (pending) { send(pending); pending = null; }
+    });
+    views.demo.append(frame, wait);
+  }
+  function send(tab) {
+    try { frame.contentWindow.postMessage({ openTab: tab }, "*"); } catch { /* the demo opens on Today */ }
+  }
+  function show(name, push = true) {
+    if (!views[name]) name = "overview";
+    for (const k of Object.keys(views)) {
+      views[k].hidden = k !== name;
+      tabs[k].setAttribute("aria-selected", String(k === name));
+      tabs[k].tabIndex = k === name ? 0 : -1;
+    }
+    if (name === "demo") loadDemo();
+    if (push && location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
+    if (name === "overview") window.scrollTo(0, 0);
+  }
+  function openIn(tab) {
+    show("demo");
+    if (ready) send(tab); else pending = tab;
+  }
+
+  tabs.overview.addEventListener("click", () => show("overview"));
+  tabs.demo.addEventListener("click", () => show("demo"));
+  document.querySelector(".tabs").addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const next = tabs.overview.getAttribute("aria-selected") === "true" ? "demo" : "overview";
+    show(next); tabs[next].focus(); e.preventDefault();
+  });
+  for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => openIn(b.dataset.go));
+  window.addEventListener("hashchange", () => show(location.hash.slice(1), false));
+  show(location.hash.slice(1) || "overview", false);
+}
+</script>
+</body>
+</html>
