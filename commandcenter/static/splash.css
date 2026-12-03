@@ -66,8 +66,9 @@
   font: 600 .8rem "Montserrat", "Segoe UI", sans-serif; color: #fff; animation: sp-in .35s cubic-bezier(.2, .8, .2, 1) both;
 }
 @keyframes sp-in { from { opacity: 0; transform: translateY(.25rem); } }
-.sp-sys-name { flex: 1; min-width: 0; }
-.sp-sys-state { color: #8f999f; font-size: .66rem; }
+/* the name stays whole; a long state ("connecting…") gives way instead of running into it */
+.sp-sys-name { flex: 1 0 auto; white-space: nowrap; }
+.sp-sys-state { color: #8f999f; font-size: .66rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
 .sp-sys-dot { width: .45rem; height: .45rem; border-radius: 50%; background: #8f999f; flex-shrink: 0; }
 .sp-sys.ok .sp-sys-dot { background: #5cb82e; }      /* Pulse --pos */
 .sp-sys.ok .sp-sys-state { color: #d9d9d6; }
