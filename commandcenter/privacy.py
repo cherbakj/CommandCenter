@@ -317,6 +317,13 @@ def inventory() -> list[dict]:
         "screen (kv window:side). No content.", "None (not sensitive: tab names, a window position)", "Until changed",
         connected=None, state=("Open" if side.get("open") else "Closed") + f" · {len(side.get('tabs') or [])} pinned tab(s)")
 
+    zooms = _try(lambda: db.kv_get("window:zoom"), None) or {}
+    zooms = zooms if isinstance(zooms, dict) else {}
+    add("window-zoom", "Window zoom", "Work", "Nothing new: the same pages, bigger or smaller.",
+        "The zoom you picked for each screen (kv window:zoom: the screen's position and size, and a percentage). No content.",
+        "None (not sensitive: rectangles and numbers)", "Until changed (100% removes a screen's entry)", connected=None,
+        state=", ".join(f"{v}%" for v in zooms.values()) or "100% everywhere")
+
     ol_auto = _try(lambda: db.kv_get("outlook:autodock"), None) is not False
     add("outlook-dock", "Docked Outlook (Mail tab)", "Work",
         "Your classic Outlook's own window, docked into the Mail tab (or the side window's Outlook tab). Nothing from "

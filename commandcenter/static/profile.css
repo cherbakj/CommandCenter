@@ -36,6 +36,8 @@ button.danger-solid:hover { background: #e0213f; color: #fff; box-shadow: 0 0 .8
 .pf-sw i { width: .85rem; height: 1.5rem; display: block; }
 .pf-scale { display: flex; align-items: center; gap: .6rem; }
 .pf-scale input { margin: 0; flex: 1; accent-color: var(--accent); }
+.zm-control { display: flex; align-items: center; gap: .4rem; }
+.zm-control .zm-out { font: 600 .85rem var(--font-mono); color: var(--accent); min-width: 3rem; text-align: center; font-variant-numeric: tabular-nums; }
 .pf-scale-out { font: 600 .85rem var(--font-mono); color: var(--accent); min-width: 3rem; font-variant-numeric: tabular-nums; }
 .pf-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem .8rem; margin: .5rem 0 .7rem; }
 .pf-toggle {

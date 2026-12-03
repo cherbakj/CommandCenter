@@ -75,7 +75,7 @@
     const initials = el("input", { id: "pf-initials", value: draft.initials, maxlength: "3" });
     const accent = el("input", { id: "pf-accent", type: "color", value: draft.accent });
     const accent2 = el("input", { id: "pf-accent2", type: "color", value: draft.accent2 });
-    const scale = el("input", { id: "pf-scale", type: "range", min: "85", max: "140", step: "5", value: String(draft.text_scale) });
+    const scale = el("input", { id: "pf-scale", type: "range", min: "70", max: "140", step: "5", value: String(draft.text_scale) });
     const scaleOut = el("span", { class: "pf-scale-out" }, `${draft.text_scale}%`);
     const density = el("select", { id: "pf-density" }, el("option", { value: "comfortable" }, "Comfortable"), el("option", { value: "compact" }, "Compact"));
     density.value = draft.density;
@@ -188,6 +188,8 @@
         el("section", {},
           el("div", { class: "panel-label" }, "Style"),
           field("Text size", el("div", { class: "pf-scale" }, scale, scaleOut)),
+          // (a div, not field()'s label: a click on a label's text would press its first button)
+          CC.zoom?.get().available && el("div", { class: "pf-field" }, el("span", { class: "field-label" }, "Zoom (this screen)"), CC.zoom.control()),
           field("Spacing", density),
           toggles,
           el("p", { class: "muted" }, "Changes preview live. Saved only on this PC."))),

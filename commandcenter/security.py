@@ -536,6 +536,34 @@ async def window_state(request: Request):
     return shell.window_state() if shell else {"desktop": False, "fullscreen": False}
 
 
+@router.get("/api/window/zoom", include_in_schema=False)
+async def window_zoom(request: Request):
+    """This window's zoom on the screen it's on (desktop.zoom_state); in a browser: {available: false}."""
+    if not shell or not hasattr(shell, "zoom_state"):
+        return {"available": False}
+    return await asyncio.to_thread(shell.zoom_state, "side" if _from_side(request) else "main")
+
+
+@router.post("/api/window/zoom", include_in_schema=False)
+async def window_zoom_set(request: Request):
+    """{step: 1|-1}, {zoom: <percent>} or {} (apply this screen's zoom again, after a page load)."""
+    if not shell or not hasattr(shell, "set_zoom"):
+        return {"available": False}
+    from .desktop import ZOOM_STEPS
+    try:
+        body = await _small_json(request, 256)
+        if not isinstance(body, dict):
+            raise ValueError("expected an object")
+        zoom, step = body.get("zoom"), body.get("step", 0)
+        if zoom is not None and (type(zoom) is not int or zoom not in ZOOM_STEPS):
+            raise ValueError("zoom must be one of " + ", ".join(map(str, ZOOM_STEPS)))
+        if type(step) is not int or step not in (-1, 0, 1):
+            raise ValueError("step must be -1, 0 or 1")
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    return await asyncio.to_thread(shell.set_zoom, "side" if _from_side(request) else "main", zoom, step)
+
+
 @router.post("/api/window/minimize", include_in_schema=False)
 async def window_minimize(request: Request):
     if not _main_shell(request):

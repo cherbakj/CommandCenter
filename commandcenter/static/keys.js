@@ -22,6 +22,8 @@
         row(k("Ctrl Z"), "Undo the last dismiss, snooze, done, unflag or mark read (while its note shows)"),
         row(k("Ctrl Shift P"), "Privacy mode on / off"),
         row(k("F11"), "Full screen (desktop app)"),
+        row(k("Ctrl +", "/", "Ctrl -"), "Zoom the whole window in / out, kept for this screen (desktop app; also Ctrl + wheel)"),
+        row(k("Ctrl 0"), "Zoom back to 100%"),
         row(k("Esc"), "Close a dialog or menu"),
       ]],
       ["From any app", [

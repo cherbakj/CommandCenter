@@ -43,6 +43,9 @@ APP_ID = "Sonance.CommandCenter"
 TITLE = "Sonance Console"
 # The name before the rebrand (Joe's call 2026-11-30): shortcuts still named this are renamed at the next start.
 OLD_TITLES = ("Command Center",)
+# Window zoom (Joe's call 2026-12-03): the whole page scaled, as a browser's zoom, remembered per screen.
+ZOOM_STEPS = (50, 67, 75, 80, 90, 100, 110, 125, 150)
+ZOOM_KEY = "window:zoom"  # {"<monitor x,y,WxH>": percent}; clear: rectangles and numbers, kept until changed
 QUIT_DEADLINE = 45  # s from Quit / Restart to the process ending, whatever hangs (Restart's new copy waits 60 s)
 
 
@@ -225,6 +228,8 @@ def _harden_webview():
         original_ready(self, sender, args)
         if not args.IsSuccess:
             return
+        # Zoom is CC's own (DesktopApp.set_zoom, per screen): WebView2's Ctrl+wheel / Ctrl+- would change it unseen.
+        sender.CoreWebView2.Settings.IsZoomControlEnabled = False
         if _is_side(getattr(self, "pywebview_window", None)):
             # The side window: only this app's pages, never the lock page's actions, no permissions at all, and its
             # page loading doesn't hide the main window's native views. The microphone state stays the main window's.
@@ -467,6 +472,7 @@ class DesktopApp:
         self._screens_timer = None
         self._screen_area = None  # the work area full screen last filled (_remember_screen)
         self._dragging = False  # full screen: the header is being dragged (drag); no refits until it's dropped
+        self._zoom_seen = {}  # window -> the screen whose zoom it was last given (_follow_zoom)
 
     # ---- window (security.shell uses these for the /api/window/* routes) ----
     def show(self):
@@ -516,6 +522,87 @@ class DesktopApp:
     def hide(self):
         if self.window:
             self.window.hide()
+
+    # ---- zoom (Joe's call 2026-12-03: "scale up or down the view ... for utilizing more space on a smaller screen") --
+    # The page's own zoom, as Ctrl +/- in a browser: everything scales (text, icons, the rail, spacing), and the
+    # layouts see the window as wider or narrower. Remembered per screen (the monitor's rectangle), so the laptop
+    # screen can be at 80% and the ultrawide at 100%; moving the window to another screen takes that screen's zoom.
+    # The native views (Pulse, Teams, docked VS Code / SSMS / Outlook / ScreenConnect) follow: overlay._geometry
+    # multiplies by the window's ZoomFactor. Set only on the UI thread (BeginInvoke).
+    def _zoom_window(self, which: str):
+        return self.side if which == "side" else self.window
+
+    def _zoom_hwnd(self, which: str) -> int:
+        try:
+            return self._side_hwnd() if which == "side" else self._hwnd()
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _monitor_key(hwnd: int) -> str:
+        import win32api
+        import win32con
+        mon = win32api.MonitorFromWindow(hwnd, win32con.MONITOR_DEFAULTTONEAREST)
+        x0, y0, x1, y1 = win32api.GetMonitorInfo(mon)["Monitor"]
+        return f"{x0},{y0},{x1 - x0}x{y1 - y0}"
+
+    @staticmethod
+    def _zooms() -> dict:
+        rec = db.kv_get(ZOOM_KEY)
+        return rec if isinstance(rec, dict) else {}
+
+    def zoom_state(self, which: str = "main") -> dict:
+        hwnd = self._zoom_hwnd(which)
+        if self._zoom_window(which) is None or not hwnd:
+            return {"available": False}
+        pct = self._zooms().get(self._monitor_key(hwnd), 100)
+        return {"available": True, "zoom": pct if pct in ZOOM_STEPS else 100, "steps": list(ZOOM_STEPS)}
+
+    def set_zoom(self, which: str = "main", zoom: int | None = None, step: int = 0) -> dict:
+        """zoom: one of ZOOM_STEPS; step: +1 / -1 from this screen's zoom; neither: this screen's zoom again (a page
+        load, which can reset WebView2's). Saved for the screen the window is on, then applied."""
+        hwnd = self._zoom_hwnd(which)
+        if self._zoom_window(which) is None or not hwnd:
+            return {"available": False}
+        key = self._monitor_key(hwnd)
+        rec = self._zooms()
+        now = rec.get(key, 100) if rec.get(key, 100) in ZOOM_STEPS else 100
+        pct = now
+        if zoom is not None:
+            pct = zoom
+        elif step:
+            i = ZOOM_STEPS.index(now) + (1 if step > 0 else -1)
+            pct = ZOOM_STEPS[max(0, min(len(ZOOM_STEPS) - 1, i))]
+        if pct != now:
+            rec.pop(key, None) if pct == 100 else rec.__setitem__(key, pct)
+            db.kv_set(ZOOM_KEY, rec)
+            log.info("Zoom: %s%% on this screen (%s window)", pct, which)
+        self._zoom_seen[which] = key
+        self._apply_zoom(which, pct)
+        return {"available": True, "zoom": pct, "steps": list(ZOOM_STEPS)}
+
+    def _follow_zoom(self, which: str):
+        """The window moved: on another screen, that screen's zoom."""
+        hwnd = self._zoom_hwnd(which)
+        if not hwnd or self._zoom_window(which) is None:
+            return
+        try:
+            key = self._monitor_key(hwnd)
+        except Exception:
+            return
+        if key == self._zoom_seen.get(which):
+            return
+        self._zoom_seen[which] = key
+        pct = self._zooms().get(key, 100)
+        self._apply_zoom(which, pct if pct in ZOOM_STEPS else 100)
+
+    def _apply_zoom(self, which: str, pct: int):
+        def run(_form):
+            w = self._zoom_window(which)
+            native = getattr(w, "native", None) if w is not None else None
+            if native is not None and abs(float(native.browser.webview.ZoomFactor) - pct / 100) > 1e-3:
+                native.browser.webview.ZoomFactor = pct / 100
+        self._on_ui(run)
 
     # ---- full screen: the monitor's work area, so the taskbar stays in view (Joe's call 2026-10-29) ----------
     # Not pywebview's full screen, which covers the whole monitor, taskbar included: a frameless window over the work
@@ -855,6 +942,7 @@ class DesktopApp:
             set_pos(ctypes.c_void_p(hwnd), ctypes.c_void_p(-2), 0, 0, 0, 0, flags)
 
     def _remember_side(self, *_):
+        self._follow_zoom("side")
         w = self.side
         if not w or ctypes.windll.user32.IsIconic(self._side_hwnd()) or ctypes.windll.user32.IsZoomed(self._side_hwnd()):
             return
@@ -927,6 +1015,7 @@ class DesktopApp:
         return False  # cancel the close: open, minimized or quit, never hidden (Joe's call 2026-10-27)
 
     def _remember_geometry(self, *_):
+        self._follow_zoom("main")
         w = self.window
         if w and self.fullscreen:
             self._refit()  # moved to another monitor, or Windows moved it: fit that monitor's work area

@@ -3327,6 +3327,17 @@ if (SIDE) {
 // ---- Tools ▾ (Joe's call 2026-11-04): Snip, the side window and the switches in one menu on the right, so the header's
 // room goes to the tabs. Their own buttons stay in the page, hidden (style.css), with all their logic: the menu shows
 // each one's state and clicks it. Focus mode shows in the header only while it's on (its countdown chip).
+// Zoom (zoom.js): the whole window bigger or smaller, per screen (desktop app only).
+function zoomItems(plain) {
+  const z = CC.zoom?.get();
+  if (!z?.available) return [];
+  return [
+    plain(`🔍 Zoom out · now ${z.zoom}%`, CC.zoom.out, "Smaller: more fits on this screen (Ctrl - or Ctrl + wheel)"),
+    plain("🔍 Zoom in", CC.zoom.in, "Bigger (Ctrl + or Ctrl + wheel)"),
+    z.zoom !== 100 && plain("🔍 Zoom back to 100%", CC.zoom.reset, "Ctrl 0"),
+  ];
+}
+
 function toolItems() {
   const shown = (sel) => { const b = $(sel); return b && !b.hidden ? b : null; };
   const pressed = (b) => b?.getAttribute("aria-pressed") === "true";
@@ -3349,6 +3360,7 @@ function toolItems() {
       title: "Join buttons open Teams meetings in the Meeting tab, with your camera, microphone and screen sharing (Teams' own pages only; Lock ends a meeting there)" }, "🎥 Join meetings in CC (Meeting tab)"),
     keep?.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!keep.on), onclick: () => CC.keepAvailable.set(!keep.on),
       title: "Teams won't go Away while Console is open and Windows is unlocked" }, "● Stay Available in Teams"),
+    ...zoomItems(plain),
     CC.shortcuts && plain("⌨ Keyboard shortcuts", () => CC.shortcuts(), "?"),
   ].filter(Boolean);
 }

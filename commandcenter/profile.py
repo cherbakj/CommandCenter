@@ -73,8 +73,8 @@ def _clean(data: dict) -> dict:
                 raise ValueError("Initials: 1-3 letters or digits")
             p[key] = value
         elif key == "text_scale":
-            if not isinstance(value, (int, float)) or not 85 <= value <= 140:
-                raise ValueError("Text size must be between 85% and 140%")
+            if not isinstance(value, (int, float)) or not 70 <= value <= 140:
+                raise ValueError("Text size must be between 70% and 140%")
             p[key] = int(value)
         elif key == "density":
             if value not in ("comfortable", "compact"):
