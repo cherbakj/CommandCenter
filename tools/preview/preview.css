@@ -34,3 +34,6 @@ body { background: var(--bg); }
   font: 600 .82rem/1.4 var(--font-ui); color: var(--amber);
   border: 1px solid rgb(var(--amber-rgb) / .4); background: rgb(var(--amber-rgb) / .07);
 }
+
+/* The icon-only rail (under 1400px) has no room for the chip; the note under the header says the same. */
+@media (max-width: 1399px) { .preview-chip { display: none; } }

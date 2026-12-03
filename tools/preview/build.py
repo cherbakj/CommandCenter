@@ -20,6 +20,10 @@ FONTS = ("https://fonts.googleapis.com/css2?family=Inter:wght@100..900"
          "&family=JetBrains+Mono:wght@400..700&family=Montserrat:wght@100..900&family=Orbitron:wght@400..900&display=swap")
 SKIP_SCRIPTS = {"splash.js"}            # launch animation: off in the preview
 SKIP_STYLES = {"fonts.css", "splash.css"}  # local @font-face files -> Google Fonts; splash is not loaded
+# --demo (a page to show people, Joe's call 2026-12-03): leaves out the tabs that are trials of outside products.
+if "--demo" in sys.argv[1:]:
+    SKIP_SCRIPTS |= {"donta.js"}
+    SKIP_STYLES |= {"donta.css"}
 
 # Real hostnames / database names in the app's text -> placeholders (the sample data never uses real ones).
 SCRUB = [
@@ -81,13 +85,13 @@ def main() -> int:
     body = body.replace("/static/jc-logo.svg", logo)
     # Preview chip in the logo, and the one-line note under the header.
     body, n = re.subn(r'(<div class="rail-brand"[^>]*>.*?</svg>)()',
-                      r'\1<span class="preview-chip" title="This page runs on made-up sample data, with no server">Preview · sample data</span>\2',
+                      r'\1<span class="preview-chip" title="This page runs on made-up sample data, with no server">Demo · sample data</span>\2',
                       body, count=1, flags=re.S)
     if not n:
         print("logo not found in index.html", file=sys.stderr)
         return 1
-    note = ('\n  <div class="preview-note" id="preview-note" role="note"><span>Preview with made-up sample data: nothing is '
-            'sent or saved. The Pulse site, SSMS and VS Code views work only in the desktop app.</span>'
+    note = ('\n  <div class="preview-note" id="preview-note" role="note"><span>Demo with made-up sample data: nothing is '
+            'sent or saved. In the desktop app, Outlook, Teams, Pulse, VS Code, SSMS and ScreenConnect run docked in their tabs.</span>'
             '<button type="button" class="icon subtle" id="preview-note-x" aria-label="Hide this note" title="Hide this note">✕</button></div>')
     body = body.replace("</header>", "</header>" + note, 1)
     body = scrub(body)

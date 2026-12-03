@@ -577,6 +577,19 @@
       case "/meetings": { const hours = Number(q.get("hours") || 24), end = new Date(Date.now() + hours * 3600000);
         const list = [...agenda, ...futureMeetings(1)].filter((m) => new Date(m.end) > new Date() && new Date(m.start) < end).sort((a, b) => a.start.localeCompare(b.start));
         return json({ meetings: list }); }
+      case "/meetings/next": return json({ meetings: [...agenda, ...futureMeetings(1)].filter((m) => !m.lunch && !m.all_day && new Date(m.end) > new Date())
+        .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 3) });
+      case "/teams/recent": return json({ set_up: true, state: teamsState(), recent: teamsRecent(), read_at: at(-2) });
+      case "/websites/sites": return json({ sites: [
+        { id: "s1", name: "Dealer portal", url: "https://portal.example.com/", other_hosts: [], username: "jordan.park", has_password: true },
+        { id: "s2", name: "Freight tracking", url: "https://track.example.net/", other_hosts: [], username: "", has_password: false }] });
+      case "/window/outlook": case "/window/screenconnect": case "/window/meeting": case "/window/websites": return json({ available: false, views: {} });
+      case "/window/side": return json({ available: false, shown: false, monitors: 1, open: false, tabs: [], pinnable: [], full_teams: false });
+      case "/teams/calls": return json({ available: false, on: false });
+      case "/teams/keep-available": return json({ available: false, on: true, auto: null, hours_only: true, work_end: "17:00" });
+      case "/hoxhunt/pending": return json({ items: [], snooze_minutes: 15 });
+      case "/meeting-reminders/pending": return json({ items: [] });
+      case "/voice": return json({ model: "gpt-realtime-2.1", voice: "marin", idle_minutes: 5, mic: false, key_set: false, windows_locked: false, prices: null });
       case "/meetings/prep": {
         const m = [...agenda, ...futureMeetings(1)].find((x) => x.id === q.get("id")) || agenda[2];
         return json({ subject: m.subject, location: m.location, organizer: m.organizer, join_url: m.join_url, start: m.start, end: m.end,
