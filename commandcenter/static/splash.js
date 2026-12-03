@@ -10,7 +10,13 @@
 // behind the Windows Hello prompt, then it waits ("Sign in"); no API calls, nothing to skip. After Hello the
 // dashboard opens at /#signed-in and its splash starts drawn and goes straight to the sync pass.
 // Built only with DOM/SVG APIs (no innerHTML, no inline style attributes) so it works under the app's CSP.
+// Pop-ups wait for it (Joe's call 2026-12-03: "load completely before show any missing reminders or any popups"):
+// window.CC_LAUNCHED resolves (and CC_LAUNCH_DONE turns true) once the screen has faded out and a moment after, or at
+// once when there's no launch screen (side window, Launch animation off); CC.afterLaunch in app.js wraps it.
 (() => {
+  let launched;
+  window.CC_LAUNCH_DONE = false;
+  window.CC_LAUNCHED = new Promise((r) => { launched = r; }).then(() => { window.CC_LAUNCH_DONE = true; });
   const SVG = "http://www.w3.org/2000/svg";
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const gate = window.CC_GATE === true;
@@ -18,9 +24,9 @@
   if (signedIn) history.replaceState(null, "", location.pathname + location.search);
   if (!gate) {
     // The side window (/?view=side) never plays it: it would cover its Teams and Outlook views as they come up.
-    if (new URLSearchParams(location.search).get("view") === "side") return;
+    if (new URLSearchParams(location.search).get("view") === "side") { launched(); return; }
     try {
-      if (localStorage.getItem("cc-splash-off")) return;  // Profile > Launch animation off
+      if (localStorage.getItem("cc-splash-off")) { launched(); return; }  // Profile > Launch animation off
     } catch { /* storage blocked: play it */ }
   }
 
@@ -187,7 +193,12 @@
         { duration: 450, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" });
     }
     sound.wantIn = 0; sound.wantOut = 0;                   // the sound settles as the screen fades
-    out.onfinish = () => { stopField(); overlay.remove(); };
+    setTimeout(launched, 2000);                            // safety net if the fade's finish never fires
+    out.onfinish = () => {
+      stopField();
+      overlay.remove();
+      setTimeout(launched, 400);              // the dashboard is on screen a moment before any pop-up
+    };
   }
   if (!gate) {
     overlay.addEventListener("click", finish);

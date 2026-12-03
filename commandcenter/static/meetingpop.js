@@ -50,8 +50,13 @@
       el("ul", { class: "list mp-pop-list" }, items.map(row)));
   }
 
+  let held = false;  // waiting for the launch screen to finish (CC.afterLaunch)
   function show() {
     if (!items.length) { hide(); return; }
+    if (!CC.launchDone?.()) {
+      if (!held) { held = true; CC.afterLaunch(() => { held = false; show(); }); }
+      return;
+    }
     draw();
     if (!pop.open) { pop.showModal(); (pop.querySelector(".mp-pop-join") || pop.querySelector(".mp-pop-ok"))?.focus(); }
   }

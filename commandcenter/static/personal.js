@@ -289,8 +289,13 @@
         el("button", { type: "button", class: "small alt", onclick: () => unlockFromPop() }, "Unlock")) : null].filter(Boolean));
   }
 
+  let held = false;  // waiting for the launch screen to finish (CC.afterLaunch)
   function showPop() {
     if (!popItems.length) { hidePop(); return; }
+    if (!CC.launchDone?.()) {
+      if (!held) { held = true; CC.afterLaunch(() => { held = false; showPop(); }); }
+      return;
+    }
     drawPop();
     if (!pop.open) {
       pop.showModal();

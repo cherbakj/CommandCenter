@@ -3366,6 +3366,10 @@ window.CC = {
   mailContent,  // an email's text with its pictures in place
   importantStar,  // the ★ before an important sender
   toast,  // short note in the corner
+  // Pop-ups (personal reminders, Hoxhunt tests, meeting reminders) wait until the launch screen is gone (splash.js):
+  // launchDone() says whether it is; afterLaunch(fn) runs fn then (at once when there was none).
+  launchDone: () => window.CC_LAUNCH_DONE !== false,
+  afterLaunch: (fn) => (window.CC_LAUNCHED || Promise.resolve()).then(fn),
   undoable,  // undoable(text, async undoFn): a note with Undo (and Ctrl+Z) for a few seconds
   get todayData() { return todayData; },
   get workday() { return { ...WORKDAY }; },  // work hours {start, end} in hours (config offhours:)

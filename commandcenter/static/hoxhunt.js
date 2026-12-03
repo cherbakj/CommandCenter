@@ -40,8 +40,13 @@
           el("button", { type: "button", class: "small subtle", onclick: () => snoozeItem(i) }, `Remind me in ${snoozeMinutes} min`))))));
   }
 
+  let held = false;  // waiting for the launch screen to finish (CC.afterLaunch)
   function show() {
     if (!items.length) { hide(); return; }
+    if (!CC.launchDone?.()) {
+      if (!held) { held = true; CC.afterLaunch(() => { held = false; show(); }); }
+      return;
+    }
     draw();
     if (!pop.open) { pop.showModal(); pop.querySelector(".hx-pop-open")?.focus(); }
   }
