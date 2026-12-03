@@ -2661,8 +2661,11 @@ function closeMenu(refocus = false) {
 
 function showMenu(btn, nodes, label) {
   closeMenu();
-  const menu = el("div", { class: "cc-menu", role: "menu", "aria-label": label }, nodes);
-  for (const n of nodes) {
+  // A menu of columns (Tools ▾): nodes are .cc-menu-col boxes of .cc-menu-sec sections (a heading and items); the
+  // items are the buttons in them. Otherwise every node is an item.
+  const cols = nodes.some((n) => n.classList.contains("cc-menu-col"));
+  const menu = el("div", { class: cols ? "cc-menu cc-menu-cols" : "cc-menu", role: "menu", "aria-label": label }, nodes);
+  for (const n of cols ? menu.querySelectorAll(".cc-menu-sec > button") : nodes) {
     if (!String(n.getAttribute("role") || "").startsWith("menuitem")) n.setAttribute("role", "menuitem");
     n.tabIndex = -1;
     n.classList.add("cc-menu-item");
@@ -2682,6 +2685,13 @@ function showMenu(btn, nodes, label) {
     else if (e.key === "ArrowUp") go(i - 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(list.length - 1);
+    else if (cols && (e.key === "ArrowRight" || e.key === "ArrowLeft")) {  // the first item of the next / previous column
+      const colsOf = [...menu.querySelectorAll(".cc-menu-col")];
+      const at = colsOf.findIndex((c) => c.contains(document.activeElement));
+      const next = colsOf[(at + (e.key === "ArrowRight" ? 1 : -1) + colsOf.length) % colsOf.length];
+      e.preventDefault();
+      next?.querySelector("[role^=menuitem]:not(:disabled)")?.focus();
+    }
     else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopPropagation(); closeMenu(true); }
   });
   // Closes after the item's own handler (which may stop the click's propagation); if that opened a dialog, the
@@ -3422,43 +3432,51 @@ if (SIDE) {
 // ---- Tools ▾ (Joe's call 2026-11-04): Snip, the side window and the switches in one menu on the right, so the header's
 // room goes to the tabs. Their own buttons stay in the page, hidden (style.css), with all their logic: the menu shows
 // each one's state and clicks it. Focus mode shows in the header only while it's on (its countdown chip).
-// Zoom (zoom.js): the whole window bigger or smaller, per screen (desktop app only).
-function zoomItems(plain) {
-  const z = CC.zoom?.get();
-  if (!z?.available) return [];
-  return [
-    plain(`🔍 Zoom out · now ${z.zoom}%`, CC.zoom.out, "Smaller: more fits on this screen (Ctrl - or Ctrl + wheel)"),
-    plain("🔍 Zoom in", CC.zoom.in, "Bigger (Ctrl + or Ctrl + wheel)"),
-    z.zoom !== 100 && plain("🔍 Zoom back to 100%", CC.zoom.reset, "Ctrl 0"),
-  ];
-}
-
+// Laid out as labelled columns (Joe's call 2026-12-03: "make the tools dropdown more legible and columnized"): each item
+// is an icon, its name and a line saying what it does; a switch shows On / Off on the right. Columns: Screens and
+// layout | Teams and focus, Capture | View, Help (empty sections and columns are left out; one column on a narrow window).
 function toolItems() {
   const shown = (sel) => { const b = $(sel); return b && !b.hidden ? b : null; };
   const pressed = (b) => b?.getAttribute("aria-pressed") === "true";
-  const toggle = (b, label, hint) => b && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(pressed(b)),
-    title: hint || b.title || "", onclick: () => b.click() }, label);
-  const plain = (label, run, hint = "") => el("button", { type: "button", title: hint, onclick: run }, label);
+  const item = (icon, label, hint, run, on) => el("button", {
+    type: "button", role: on === undefined ? "menuitem" : "menuitemcheckbox", "aria-checked": on === undefined ? null : String(!!on),
+    class: "tm-item", onclick: run,
+  }, el("span", { class: "tm-ico", "aria-hidden": "true" }, icon),
+  el("span", { class: "tm-text" }, el("span", { class: "tm-label" }, label), hint ? el("span", { class: "tm-hint" }, hint) : null),
+  on === undefined ? null : el("span", { class: "tm-switch", "aria-hidden": "true" }, on ? "On" : "Off"));
+  const sec = (title, items) => { const list = items.filter(Boolean); return list.length ? el("div", { class: "cc-menu-sec" }, el("div", { class: "tm-head" }, title), list) : null; };
+  const col = (...secs) => { const list = secs.filter(Boolean); return list.length ? el("div", { class: "cc-menu-col" }, list) : null; };
   const keep = CC.keepAvailable?.get();
+  const z = CC.zoom?.get();
   const split = shown("#layout-toggle"), side = shown("#side-toggle"), focusLayout = shown("#focus-layout");
+  const pair = focusOn() ? focusSides() : layout.pair;
+  const wsItem = workScreenItem();
   return [
-    plain("✂ Snip screen", () => $("#snip-btn")?.click(), "Copy part of the screen to the clipboard (Win+Shift+S)"),
-    plain("✂ Snip in 3 seconds", () => CC.snip?.(3), "Time to open a menu first"),
-    side && toggle(side, "⧉ Side window (second screen)"),
-    workScreenItem() && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!ws.cur), onclick: () => setWorkScreen(!ws.cur),
-      title: workScreenItem().hint }, ws.cur && !ws.sideShown ? "▣ WORK full screen (waiting for the second screen)" : "▣ WORK full screen, COMMS on the side screen"),
-    split && toggle(split, "◧ Split: COMMS | WORK side by side"),
-    focusLayout && toggle(focusLayout, focusOn() ? `⧉ Work | Work: ${labelOf(focusSides().left)} | ${labelOf(focusSides().right)}` : `⧉ Work | Work: ${labelOf(layout.pair.left)} | ${labelOf(layout.pair.right)}`),
-    focusLayout && plain("⧉ Pick two WORK tabs side by side…", workPairDialog, "Any two WORK tabs, e.g. Websites | ScreenConnect"),
-    focusOn() && plain("⇄ Swap sides", swapSides, "The two tabs change places"),
-    el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!focusInfo.active), onclick: focusDialog,
-      title: "Only high-priority alerts pop up" }, focusInfo.active ? `◐ Focus mode: on until ${timeOf(focusInfo.until)}…` : "◐ Focus mode…"),
-    teamsCalls.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(teamsCalls.on), onclick: () => setTeamsCalls(!teamsCalls.on),
-      title: "Join buttons open Teams meetings in the Meeting tab, with your camera, microphone and screen sharing (Teams' own pages only; Lock ends a meeting there)" }, "🎥 Join meetings in CC (Meeting tab)"),
-    keep?.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!keep.on), onclick: () => CC.keepAvailable.set(!keep.on),
-      title: "Teams won't go Away while Console is open and Windows is unlocked" }, "● Stay Available in Teams"),
-    ...zoomItems(plain),
-    CC.shortcuts && plain("⌨ Keyboard shortcuts", () => CC.shortcuts(), "?"),
+    col(sec("Screens and layout", [
+      side && item("⧉", "Side window", "A second window on your other screen", () => side.click(), pressed(side)),
+      wsItem && item("▣", "WORK full screen", ws.cur && !ws.sideShown ? "Waiting for the second screen" : "COMMS goes to the side screen", () => setWorkScreen(!ws.cur), !!ws.cur),
+      split && item("◧", "Split", "COMMS and WORK side by side", () => split.click(), pressed(split)),
+      focusLayout && item("⧉", "Work | Work", `${labelOf(pair.left)} | ${labelOf(pair.right)}`, () => focusLayout.click(), pressed(focusLayout)),
+      focusLayout && item("⋯", "Pick two WORK tabs…", "Any two, e.g. Websites | ScreenConnect", workPairDialog),
+      focusOn() && item("⇄", "Swap sides", "The two tabs change places", swapSides),
+    ])),
+    col(
+      sec("Teams and focus", [
+        item("◐", "Focus mode…", focusInfo.active ? `On until ${timeOf(focusInfo.until)}` : "Only high-priority alerts pop up", focusDialog, !!focusInfo.active),
+        keep?.available && item("●", "Stay Available", "Teams won't go Away while you're here", () => CC.keepAvailable.set(!keep.on), !!keep.on),
+        teamsCalls.available && item("🎥", "Join meetings here", "Join opens meetings in the Meeting tab", () => setTeamsCalls(!teamsCalls.on), teamsCalls.on),
+      ]),
+      sec("Capture", [
+        item("✂", "Snip screen", "Copy part of the screen (Win+Shift+S)", () => $("#snip-btn")?.click()),
+        item("⏱", "Snip in 3 seconds", "Time to open a menu first", () => CC.snip?.(3)),
+      ])),
+    col(
+      z?.available ? sec(`View · zoom ${z.zoom}%`, [
+        item("−", "Zoom out", "More fits on this screen (Ctrl −)", CC.zoom.out),
+        item("+", "Zoom in", "Bigger (Ctrl +)", CC.zoom.in),
+        z.zoom !== 100 && item("↺", "Back to 100%", "Ctrl 0", CC.zoom.reset),
+      ]) : null,
+      CC.shortcuts ? sec("Help", [item("⌨", "Keyboard shortcuts", "Every shortcut on one sheet (?)", () => CC.shortcuts())]) : null),
   ].filter(Boolean);
 }
 {
