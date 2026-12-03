@@ -85,6 +85,28 @@ def show_folder(kind: str):
     exp.CurrentFolder = folder
 
 
+def show_item(entry_id: str) -> str:
+    """Console's View on an email with Outlook docked (outlookdock.py): Outlook's main window goes to the email's folder
+    and selects it, so the reading pane shows it. If the view can't select it (a filter or search in Outlook's list),
+    it opens in its own window. Returns "selected" or "window"."""
+    item = _ns().GetItemFromID(entry_id)
+    app = _ns().Application
+    exp = app.ActiveExplorer() or (app.Explorers.Item(1) if app.Explorers.Count else None)
+    if exp is not None:
+        try:
+            folder = item.Parent
+            if exp.CurrentFolder.EntryID != folder.EntryID:
+                exp.CurrentFolder = folder
+            if exp.IsItemSelectableInView(item):
+                exp.ClearSelection()
+                exp.AddToSelection(item)
+                return "selected"
+        except pywintypes.com_error:
+            pass
+    _show(item)
+    return "window"
+
+
 def _guarded(fn, args):
     try:
         return fn(*args)

@@ -314,10 +314,18 @@ def inventory() -> list[dict]:
     add("side-window", "Side window (second screen)", "Work",
         "Nothing new: it shows the same tabs as the main window, from the same data.",
         "Whether it's open, which tabs are pinned to it, whether Teams is pinned whole and where it sits on a single "
-        "screen (kv window:side); the docked Outlook window's handle, process id and its own window styles, to dock it "
-        "again after a restart and put it back as it was (kv outlook:dock, and data/dockguard-<port>.json for the dock "
-        "guard, emptied when Outlook is let go of). No content.", "None (not sensitive: tab names, a window position, a window handle)", "Until changed",
+        "screen (kv window:side). No content.", "None (not sensitive: tab names, a window position)", "Until changed",
         connected=None, state=("Open" if side.get("open") else "Closed") + f" · {len(side.get('tabs') or [])} pinned tab(s)")
+
+    ol_auto = _try(lambda: db.kv_get("outlook:autodock"), None) is not False
+    add("outlook-dock", "Docked Outlook (Mail tab)", "Work",
+        "Your classic Outlook's own window, docked into the Mail tab (or the side window's Outlook tab). Nothing from "
+        "inside Outlook: its window stays Outlook's own.",
+        "The docked window's handle, process id and its own window styles and placement, to dock it again after a "
+        "restart and put it back as it was (kv outlook:dock, and data/dockguard-<port>.json for the dock guard, "
+        "emptied when Outlook is let go of); the \"Dock Outlook here automatically\" switch (kv outlook:autodock).",
+        "None (not sensitive: a window handle, a switch)", "Until changed; Undock forgets the window", connected=None,
+        state="Docked by itself" if ol_auto else "Docked when you press Dock")
 
     try:
         from . import spam

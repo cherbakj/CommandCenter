@@ -1114,7 +1114,11 @@ function setMailStatus(parts, cls = "") {
   box.replaceChildren(...[parts || []].flat().filter(Boolean));
 }
 
+// The Mail tab with Outlook docked in it (outlookdock.js, desktop app): {active(), show(id)}. While active, Console's
+// list isn't loaded and View on an email selects it in Outlook.
+let mailHost = null;
 loaders.mail = async () => {
+  if (mailHost?.active()) return;
   const my = ++mailState.seq, q = mailState.query;
   if (q) setMailStatus(`Searching for “${q}”…`);
   try {
@@ -1225,6 +1229,14 @@ function mailContent(m, textClass = "mv-body", tidy = (text) => text, web = fals
 }
 
 async function showMail(id) {
+  if (mailHost?.active()) {  // the Mail tab is Outlook: the email shows there (its folder, selected); its alerts are read
+    await guarded(async () => {
+      await mailHost.show(id);
+      const seen = await api("/api/alerts/read-mail", { id });
+      if (seen?.alerts_read) { refresh(); if ($("#tab-alerts").classList.contains("active")) loaders.alerts(); }
+    });
+    return;
+  }
   selectedMail = id;
   $("#tab-mail").classList.add("reading");
   const view = $("#mail-view");
@@ -3409,6 +3421,8 @@ window.CC = {
   todayTab(name) { showTodayCard(name); },
   wideDialog(...content) { $("#dialog").classList.add("wide"); showDialog(...content); },
   showMail(id) { openTab("mail"); showMail(id); },
+  mailHost(h) { mailHost = h; },  // outlookdock.js: the Mail tab is the docked Outlook
+  loadMail: () => loaders.mail(),
   registerAlertAction(type, fn) {  // the built-in types can't be replaced
     if (/^[a-z0-9-]{1,40}$/.test(String(type)) && !["today", "mail", "url", "meeting", "order"].includes(type) && typeof fn === "function") alertActionTypes[type] = fn;
   },

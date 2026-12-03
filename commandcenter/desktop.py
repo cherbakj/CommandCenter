@@ -457,7 +457,7 @@ class DesktopApp:
         self.ssms = SsmsDock(self)    # the SQL tab's docked SSMS
         self.ssms.hotkey_factory = GlobalHotkey
         self.code = CodeDock(self)    # desktop VS Code docked in the VS Code tab
-        self.outlook = OutlookDock(self)  # classic Outlook docked in the side window's Outlook tab
+        self.outlook = OutlookDock(self)  # classic Outlook docked in the Mail tab (or the side window's Outlook tab)
         self.screenconnect = ScreenConnectDock(self)  # ScreenConnect session windows docked in the ScreenConnect tab
         self.overlays = {"pulse": self.pulse, "teams": self.teams, "websites": self.websites, "ssms": self.ssms, "code": self.code,
                          "outlook": self.outlook, "screenconnect": self.screenconnect, "meeting": self.meeting}
@@ -761,10 +761,7 @@ class DesktopApp:
             db.kv_set("window:side", {**(db.kv_get("window:side") or {}), "open": False})
         if side is None:
             return
-        if keep_open:
-            self.outlook.release_keep(f"side window: {why}", front=True)
-        else:
-            self.outlook.release_forget("side window closed")
+        self.outlook.home("main")  # docked Outlook moves to the Mail tab (let go of first by Lock / Restart / Quit)
         self._teams_home("main")
         with self._side_lock:
             self.side = None
@@ -795,13 +792,18 @@ class DesktopApp:
         """The side window's pins changed (server thread): the Teams view goes where it belongs, and Outlook, if no
         longer pinned, goes back to a normal window."""
         self._teams_home("side" if self.side_teams() else "main")
-        if "outlook" not in ((db.kv_get("window:side") or {}).get("tabs") or []):
-            self.outlook.release_forget("Outlook unpinned from the side window")
+        self.outlook.home("side" if self.side_outlook() else "main")
+
+    def side_outlook(self) -> bool:
+        """Outlook is pinned to the side window and the side window is open: it lives there, else in the Mail tab."""
+        return self.side is not None and "outlook" in ((db.kv_get("window:side") or {}).get("tabs") or [])
 
     def _on_side_shown(self):
         _set_window_icon(self._side_hwnd())
         if self.side_teams():
             threading.Thread(target=self._teams_home, args=("side",), daemon=True).start()
+        if self.side_outlook():
+            self.outlook.home("side", wait=0)
 
     def _on_side_closing(self):
         """Its X or Alt+F4: held back, then closed in order by close_side (Outlook let go of, Teams back home)."""
@@ -834,7 +836,7 @@ class DesktopApp:
     def _on_side_closed(self):
         if self.side is not None and not self.quitting:  # closed some other way than close_side
             self.side = None
-            self.outlook.release_keep("side window closed")
+            self.outlook.home("main", wait=0)  # (if its form went first, Outlook was let go of and docks again here)
             log.info("Side window closed")
 
     def _side_hwnd(self) -> int:

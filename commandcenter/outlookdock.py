@@ -1,6 +1,15 @@
-"""Side window: classic Outlook (Mail and Calendar), docked into the side window's Outlook tab (static/outlookdock.js;
-Joe's call 2026-11-04). Mail / Calendar on the tab's bar switch Outlook's own view through Outlook's object model
-(outlook.show_folder); Outlook's other windows (an open email, a meeting) stay its own windows.
+"""Classic Outlook (Mail and Calendar), docked into the main window's Mail tab (Joe's call 2026-12-01: "auto embed
+outlook like we do with teams as it has to be open. replace the mail tab with the embed"), or into the side window's
+Outlook tab while it's pinned there (static/outlookdock.js; Joe's call 2026-11-04). It lives in one window at a time
+(self.host, overlay.NativeOverlay): the side window while it's open with Outlook pinned, else the main window; it moves
+between them docked (_move_to). Mail / Calendar on the bar switch Outlook's own view through Outlook's object model
+(outlook.show_folder), and Console's View buttons select an email in it (outlook.show_item); Outlook's other windows
+(an open email, a meeting) stay its own windows.
+
+Docked by itself (2026-12-01): whenever Outlook's main window is up, Console is unlocked and the window it would go into
+is on screen (not minimized: Outlook then stays a normal window, as Joe may be using it), it's docked (the watcher, every
+3 s; Mail tab > Dock automatically, kv `outlook:autodock`, default on). A window Joe undocked isn't taken again by itself
+(a new Outlook window is, after Outlook restarts); Dock takes it back.
 
 Floating dock (2026-11-04), so Outlook survives Command Center being killed: Outlook's main window is never made a child
 of Command Center (Windows destroys a window's children with it, and Outlook closed when the old child dock's host
@@ -21,17 +30,19 @@ Which window: only the main ("Explorer") window, class rctrl_renwnd32, top-level
 runs as this Windows user and whose file carries a valid Authenticode signature from Microsoft (checked before any
 dock). Command Center never starts, closes or kills Outlook here (its own watch loop may start a closed Outlook).
 
-Let go of (a normal window again, never closed): the side window closing (closed by Joe: shown, not docked again by
-itself; one screen left after undocking: shown, docked again with the second screen), Lock (minimized; docked again
-after unlock), Restart (minimized), Quit (shown), Undock, unpinning Outlook, the side window's form going away,
-interpreter exit, unhandled exceptions and Windows ending the session.
+Let go of (a normal window again, never closed): Lock (minimized; docked again after unlock), Restart (minimized), Quit
+(shown), Undock, the form of the window it's in going away without moving it first, interpreter exit, unhandled
+exceptions and Windows ending the session. The side window closing or Outlook unpinned there moves it to the main
+window's Mail tab, still docked.
 """
 import atexit
 import ctypes
 import logging
 import os
 import sys
+import re
 import threading
+import time
 from pathlib import Path
 
 import win32con
@@ -46,6 +57,8 @@ log = logging.getLogger(__name__)
 
 MAIN_CLASS = "rctrl_renwnd32"  # Outlook's Explorer (main) and Inspector windows share it; the Explorer has no owner
 KV_DOCK = "outlook:dock"
+KV_AUTO = "outlook:autodock"  # dock Outlook by itself (Mail tab > Dock automatically); no personal data
+ENTRY_ID = re.compile(r"[0-9A-Fa-f]{16,1024}")  # an Outlook EntryID, as the page has it
 SWP_NOMOVE, SWP_NOSIZE, SWP_NOACTIVATE, SWP_FRAMECHANGED = 0x0002, 0x0001, 0x0010, 0x0020
 SWP_SHOWWINDOW, SWP_HIDEWINDOW, SWP_NOZORDER, SWP_NOOWNERZORDER = 0x0040, 0x0080, 0x0004, 0x0200
 
@@ -85,8 +98,9 @@ def _guard_file() -> Path:
 class OutlookDock(NativeOverlay):
     NAME = "Outlook dock"
     SITES = ("outlook",)
-    HOSTS = ("side",)
+    HOSTS = ("main", "side")
     INTERVAL_MS = 500
+    WATCH_S = 3
     # tests swap these for a stand-in window (never Joe's Outlook)
     is_ours = staticmethod(is_our_outlook)
     processes = staticmethod(outlook_processes)
@@ -112,23 +126,47 @@ class OutlookDock(NativeOverlay):
         self._hooked = set()      # forms whose move / activate events are hooked
         self._dock_lock = threading.RLock()
         self._hooks = False
+        self.declined = 0         # the window Joe undocked: not docked again by itself
+        self._verified = 0        # the Outlook pid whose file's signature was checked
+        self._watcher = None
 
     # ---- from the server thread ----------------------------------------------------------
     def status(self) -> dict:
         pids = self.processes()
         docked = {"pid": self.pid, "title": win32gui.GetWindowText(self.hwnd)[:200]} if self.hwnd else None
         return {"available": self.available(), "running": bool(pids), "docked": docked, "hung": self.hung,
-                "note": self.note, "can_redock": bool(self.last and win32gui.IsWindow(self.last[0]) and not self.hwnd)}
+                "note": self.note, "can_redock": bool(self.last and win32gui.IsWindow(self.last[0]) and not self.hwnd),
+                "auto": self.auto(), "host": self.host}
+
+    def auto(self) -> bool:
+        try:
+            v = db.kv_get(KV_AUTO)
+        except Exception:
+            v = None
+        return True if v is None else bool(v)
 
     def handle_action(self, body: dict) -> dict:
         name = str(body.get("action") or "")
         if name == "dock":
+            self.declined = 0
             return self._dock_running()
+        if name == "auto":
+            db.kv_set(KV_AUTO, bool(body.get("on")))
+            if body.get("on"):
+                self.declined = 0
+            return {"ok": True, "auto": self.auto()}
+        if name == "show":  # Console's View on an email: Outlook's main window shows it (its folder, selected)
+            entry = str(body.get("id") or "")
+            if not ENTRY_ID.fullmatch(entry):
+                raise ValueError("bad email id")
+            from .connectors import outlook
+            return {"ok": True, "shown": outlook.call_sync(outlook.show_item, entry)}
         if name == "undock":
             with self._dock_lock:
                 if not self.hwnd:
                     return {"ok": True}
                 self.redock = False
+                self.declined = self.hwnd  # stays a normal window: not docked again by itself
                 self.release("Undock", front=True)
             self._record(None)  # Undock means stay undocked, after a restart too
             self._queue()
@@ -144,7 +182,7 @@ class OutlookDock(NativeOverlay):
 
     def _dock_running(self) -> dict:
         if not self.available():
-            raise ValueError("Outlook docks in the side window of the desktop app")
+            raise ValueError("Outlook docks in the Console desktop app")
         pids = self.processes()
         if not pids:
             raise ValueError("Outlook isn't running")
@@ -198,22 +236,13 @@ class OutlookDock(NativeOverlay):
             self._guard(None)
 
     def release_keep(self, why: str, minimize=False, front=False):
-        """Let go of Outlook but dock it again later (Lock, Restart, Quit, one screen left): recorded, and redocked when
-        the side window's Outlook tab is back."""
+        """Let go of Outlook but dock it again later (Lock, Restart, Quit): recorded, and redocked once the window it
+        lives in is back."""
         with self._dock_lock:
             if self.hwnd:
                 self._record({"hwnd": self.hwnd, "pid": self.pid, "saved": self.saved})
                 self.redock = True
                 self.release(why, minimize=minimize, front=front)
-
-    def release_forget(self, why: str):
-        """Joe closed the side window (or unpinned Outlook): Outlook back, shown, and not docked again by itself."""
-        with self._dock_lock:
-            had = bool(self.hwnd)
-            self.redock = False
-            self.release(why, front=True)
-        if had:
-            self._record(None)
 
     def _record(self, entry):
         try:
@@ -248,12 +277,96 @@ class OutlookDock(NativeOverlay):
         self._saved_hint = (h, saved) if isinstance(saved, dict) and {"style", "exstyle", "placement"} <= set(saved) else None
         self.last, self.redock = (h, pid), True
 
+    # ---- docked by itself (its own thread) ------------------------------------------------------
+    def start_watch(self):
+        if self._watcher is None:
+            self._watcher = threading.Thread(target=self._watch, name="outlook-dock-watch", daemon=True)
+            self._watcher.start()
+
+    def _watch(self):
+        while not self.app.quitting:
+            time.sleep(self.WATCH_S)
+            try:
+                self.watch_once()
+            except Exception as e:
+                log.warning("Outlook dock: check failed (%s)", type(e).__name__)
+
+    def watch_once(self) -> bool:
+        """Docks Outlook if it's up and not docked (Dock automatically on). Returns True when it asked for a dock."""
+        app = self.app
+        if (self.hwnd or self.redock or app.quitting or not app.unlocked or app.lock_showing or not self.available()
+                or not self.auto() or not self._host_on_screen()):
+            return False
+        pids = self.processes()
+        if not pids:
+            return False
+        pid = pids[0]
+        hwnd = self.find_main(pid)
+        if not hwnd or hwnd == self.declined or not win32gui.IsWindowVisible(hwnd) or ctypes.windll.user32.IsHungAppWindow(hwnd):
+            return False
+        if self._verified != pid:
+            self.check_exe(pid)  # (ValueError: not signed by Microsoft, not docked; logged by _watch)
+            self._verified = pid
+        self._invoke(lambda: self._dock(hwnd, pid))
+        return True
+
+    def _host_on_screen(self) -> bool:
+        """The window Outlook would go into is shown and not minimized (plain Win32 reads, any thread)."""
+        try:
+            hwnd = self.app._side_hwnd() if self.host == "side" else self.app._hwnd()
+            u = ctypes.windll.user32
+            return bool(hwnd) and bool(u.IsWindowVisible(ctypes.c_void_p(int(hwnd)))) and not u.IsIconic(ctypes.c_void_p(int(hwnd)))
+        except Exception:
+            return False
+
+    # ---- moving between the main and side windows ---------------------------------------------------
+    def home(self, host: str, wait: float = 5):
+        """Moves Outlook (docked or not) to the main or side window; waits until it's there unless wait is 0. Not from
+        the UI thread when waiting."""
+        done = threading.Event()
+
+        def move():
+            try:
+                self._move_to(host)
+            finally:
+                done.set()
+        self._invoke(move)
+        if wait:
+            done.wait(wait)
+
+    def _move_to(self, host: str):
+        if host == self.host or host not in self.HOSTS:
+            return
+        if host == "side" and getattr(self.app, "side", None) is None:
+            return
+        old = self.host
+        with self._lock:  # placed where the new window's page last asked (kept while Outlook was elsewhere)
+            rep = self._reports.get(host)
+            if rep and rep["page"] not in self._gone:
+                self.page, self.seq = rep["page"], rep["seq"]
+                self.want = {k: rep[k] for k in ("visible", "site", "rect", "cuts")}
+            else:
+                self.page, self.seq = None, -1
+                self.want = {**self.want, "visible": False}
+        self.host = host
+        form = self._form()
+        if form is None:
+            self.host = old
+            return
+        log.info("Outlook dock: now in the %s window%s", host, " (docked)" if self.hwnd else "")
+        if self.hwnd:
+            self._hide()
+            self._placed = None
+            self._hook_form(form)
+        self._apply()
+
     def install_hooks(self):
         """Last lines of defence for Outlook's window: interpreter exit, unhandled exceptions, Windows signing out.
-        (Beyond those, the dock guard.)"""
+        (Beyond those, the dock guard.) Also starts the watcher that docks Outlook by itself."""
         if self._hooks:
             return
         self._hooks = True
+        self.start_watch()
         atexit.register(lambda: self.release_keep("exit"))
         old_hook, old_thread_hook = sys.excepthook, threading.excepthook
 
@@ -283,7 +396,8 @@ class OutlookDock(NativeOverlay):
         return []  # nothing of Command Center's holds Outlook
 
     def _hook_form(self, form):
-        """The side window moving, resizing, coming to the front or going away: Outlook follows (or is let go of)."""
+        """The window it's in moving, resizing, coming to the front or going away: Outlook follows (or is let go of).
+        A window it no longer lives in going away (the side window, after Outlook moved home) leaves it docked."""
         key = int(form.Handle.ToInt64())
         if key in self._hooked:
             return
@@ -292,7 +406,16 @@ class OutlookDock(NativeOverlay):
         form.LocationChanged += follow
         form.SizeChanged += follow
         form.Activated += follow
-        form.HandleDestroyed += lambda *_: (self._hooked.discard(key), self.release_keep("side window closing"))
+        form.HandleDestroyed += lambda *_: (self._hooked.discard(key), self._form_gone(key))
+
+    def _form_gone(self, key: int):
+        try:
+            current = self._form()
+            mine = current is None or int(current.Handle.ToInt64()) == key
+        except Exception:
+            mine = True
+        if mine:
+            self.release_keep(f"{self.host} window closing")
 
     def _dock(self, hwnd: int, pid: int):
         if self.app.quitting or not win32gui.IsWindow(hwnd) or win32process.GetWindowThreadProcessId(hwnd)[1] != pid:
@@ -363,7 +486,7 @@ class OutlookDock(NativeOverlay):
         pt = form.PointToScreen(Point(left, top))
         rect = (pt.X, pt.Y, width, height)
         self._region(width, height, holes)
-        # just above the side window: below whatever is above it now (another app Joe put on top stays there)
+        # just above its window: below whatever is above it now (another app Joe put on top stays there)
         form_hwnd = int(form.Handle.ToInt64())
         above = win32gui.GetWindow(form_hwnd, win32con.GW_HWNDPREV)
         after = win32con.HWND_TOP if not above else (0 if above == self.hwnd else above)

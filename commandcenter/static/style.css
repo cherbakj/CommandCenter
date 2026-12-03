@@ -945,6 +945,13 @@ dialog.mv-zoom img { display: block; max-width: 96vw; max-height: 96vh; }
   .mail-split { flex: 1; grid-template-columns: minmax(22rem, 2fr) minmax(0, 3fr); align-items: stretch; }
   #mail-list { flex: 1; max-height: none; }
 }
+/* The Mail tab as the docked Outlook (outlookdock.js, desktop app): its bar and Outlook's stage stand in for the list. */
+#tab-mail > .ol-part { display: none; }
+.pane-body > #tab-mail.ol-mode.active { display: flex; flex-direction: column; height: 100%; min-height: 24rem; }
+#tab-mail.ol-mode > :not(.ol-part) { display: none; }
+#tab-mail.ol-mode > .ss-bar.ol-part { display: flex; }
+#tab-mail.ol-mode > .ss-stage.ol-part { display: block; }
+.ol-auto { align-items: center; gap: .4rem; margin-top: .6rem; font-size: .88rem; color: var(--muted); }
 @container pane (min-width: 100rem) { .mail-split { grid-template-columns: minmax(30rem, 1fr) minmax(0, 2fr); } }
 @container pane (max-width: 40rem) { .mail-word { display: none; } }
 .table-wrap { overflow: auto; max-height: calc(100vh - var(--header-h) - 12rem); margin-top: .6rem; border-radius: var(--r-card); }
