@@ -1,4 +1,4 @@
-/* Launch screen (splash.js; Joe's call 2026-11-30: the Sonance look). The Glass look's still blue / teal glow, a
+/* Launch screen (splash.js; Joe's calls 2026-11-30: the Sonance look; 2026-12-03: waves crashing in and back out). The Glass look's still blue / teal glow, a
    glass card, the Sonance Beam mark drawing in, "Command Center" in Montserrat, then the system checks. Calm: no
    glow pulses or blinking; the only motion is the mark drawing, the checks arriving and the fade out.
    Colours are fixed Sonance values (the desktop's start-up page inlines this file without the app's tokens). */
@@ -16,8 +16,11 @@
     radial-gradient(130% 100% at 50% 0%, #17202a 0%, #11171d 60%, #0d1216 100%);
 }
 
-/* The 3D field of sound (splash.js): a canvas over the glow, under the card. */
+/* Sound waves crashing in on the mark and going back out (splash.js): one canvas over the glow, under the card, and one
+   over the card for the waves where they meet the mark and the spray (splash.js keeps it off the title and checks). */
 .sp-field { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.sp-surf { z-index: 2; }
+.sp-mark { transform-origin: 50% 51.5%; }  /* thumps about the ring's centre (32,33 of 64), like a speaker cone */
 
 /* The glass card (Pulse's glass panel: lit top edge, sheen, rim, layered drop), a little more see-through here with a
    light blur, so the waves show behind it without crossing the text. */
@@ -71,6 +74,14 @@
 .sp-sys.warn .sp-sys-dot, .sp-sys.err .sp-sys-dot { background: #e8b84b; }   /* Pulse --warn-bright */
 .sp-sys.warn .sp-sys-state, .sp-sys.err .sp-sys-state { color: #e8b84b; }
 .sp-sys.off { opacity: .65; }
+/* A system's answer lands like a wave washing up: a quick lift and a ring spreading out from the row. */
+.sp-sys.ok, .sp-sys.warn, .sp-sys.err { animation: sp-wash .7s cubic-bezier(.2, .8, .2, 1) both; }
+.sp-sys.ok { --wash: 92 184 46; }
+.sp-sys.warn, .sp-sys.err { --wash: 232 184 75; }
+@keyframes sp-wash {
+  0% { transform: scale(.95); background: rgb(var(--wash) / .22); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), 0 0 0 0 rgb(var(--wash) / .55); }
+  100% { transform: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .07), 0 0 0 .55rem rgb(var(--wash) / 0); }
+}
 
 /* Gate mode (desktop start-up page, behind Windows Hello). */
 .sp-overlay.gate { cursor: default; }
