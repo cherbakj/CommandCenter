@@ -35,6 +35,7 @@
     + `(it starts when you sign in to Windows), and never while the PC sleeps.`;
 
   function tile(r) {
+    if (!r.active) return null;  // Today decluttered (2026-11-30): only while it's counting now; Ctrl+K "Off-hours this week"
     const today = r.today.minutes, week = r.week_minutes;
     return CC.statTile(dur(today), r.active ? "Off-hours today · now" : "Off-hours today", r.active ? "var(--hot)" : "var(--accent-2)", {
       cls: `oh-tile${r.active ? " oh-live" : ""}`,

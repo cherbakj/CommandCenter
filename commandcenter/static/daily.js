@@ -60,7 +60,7 @@
   CC.addStatTile?.(() => {
     const u = state.uncommitted;
     if (!u || !u.show || !u.projects?.length) return null;
-    return CC.statTile(u.projects.length, "Uncommitted projects", "var(--amber)", {
+    return CC.statTile(u.projects.length, "Uncommitted", "var(--amber)", {
       title: `Uncommitted or unpushed: ${u.projects.map((p) => p.name).join(", ")}`, onclick: uncommittedDialog });
   });
   const render = () => CC.refreshStats?.();
@@ -422,6 +422,8 @@
     }
     return out;
   });
+
+  CC.recapDialog = () => recapDialog();  // Yesterday, also from the hour grid's head (daycal.js)
 
   function mount() {
     const host = document.querySelector("#agenda-tools-slot");

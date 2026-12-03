@@ -75,10 +75,14 @@
     const span = `${clock(ev.start)} – ${clock(ev.end)}`;
     const source = ev.kind === "overlay" ? ev.calendar : KIND_LABEL[ev.kind];
     const tip = [span, ev.title, ev.where, source].filter(Boolean).join(" · ");
-    const short = ev.e - ev.s <= 0.5;
+    const short = ev.e - ev.s <= 0.51;  // (a half hour can come out a hair over 0.5)
     const text = [el("span", { class: "dc-title" }, ev.kind === "lunch" ? "🍽 Lunch" : ev.title), el("span", { class: "dc-time" }, short ? clock(ev.start) : span)];
     let main;
-    if (ev.m) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nOpen in Outlook`, "aria-label": `${ev.title}, ${span}: open in Outlook`,
+    // A meeting opens its Prep card (attendees, recent mail, Open in Outlook): on a wide pane Today shows meetings only
+    // here (2026-11-30). A lunch block opens in Outlook as before.
+    if (ev.m && ev.kind !== "lunch" && CC.prepDialog) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nPrep: attendees, recent mail`,
+      "aria-label": `${ev.title}, ${span}: prep`, onclick: () => CC.prepDialog(ev.m.id, ev.m) }, ...text);
+    else if (ev.m) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nOpen in Outlook`, "aria-label": `${ev.title}, ${span}: open in Outlook`,
       onclick: () => guarded(() => api("/api/outlook/open", { id: ev.m.id })) }, ...text);
     else if (ev.kind === "personal") main = el("button", { type: "button", class: "dc-main", title: `${tip}\nOpen Personal`, "aria-label": `${ev.title}, ${span}: open Personal`,
       onclick: () => CC.openTab("personal") }, ...text);
@@ -193,8 +197,10 @@
     grid = el("div", { class: "dc-grid", role: "group" });
     scroller = el("div", { class: "dc-scroll", tabindex: "0", "aria-label": "Today's schedule" }, grid);
     panel.replaceChildren(
-      el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "TODAY'S CALENDAR"), dateChip, el("span", { class: "spacer" }),
-        el("button", { type: "button", class: "small subtle", title: "The next 10 days", onclick: () => CC.openTab("calendar") }, "Calendar")),
+      el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Today's calendar"), dateChip, el("span", { class: "spacer" }),
+        el("button", { type: "button", class: "small subtle", title: "What you did on the last workday, ready for stand-up", onclick: () => CC.recapDialog?.() }, "Yesterday"),
+        el("button", { type: "button", class: "small subtle", title: "The next 10 days", onclick: () => CC.openTab("calendar") }, "Calendar"),
+        CC.scheduleDialog && el("button", { type: "button", class: "small primary", title: "Block time on your Outlook calendar", onclick: () => CC.scheduleDialog(null) }, "＋", el("span", { class: "t-word" }, " Block time"))),
       note, allDay, scroller);
     render();
     load(true);

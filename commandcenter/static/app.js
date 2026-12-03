@@ -1862,8 +1862,9 @@ function pulseTiles() {
   return api("/api/pulse/summary").then((p) => {
     if (!p.configured || p.error) return [];
     const open = () => openTab("pulse-feedback");
-    const tiles = [statTile(p.open_mine, "Pulse tickets on you", p.high_priority ? "var(--red)" : p.open_mine ? "var(--amber)" : "var(--accent)",
-      { title: `${p.new_today} new today · ${p.high_priority} high priority · ${p.open_total} open`, onclick: open })];
+    // Only when something waits too long (Joe's call 2026-11-30, Today decluttered): the open count is on the Pulse
+    // Feedback tab's badge and in the tab itself.
+    const tiles = [];
     // Tickets waiting on Joe longer than the warn/overdue thresholds (business days); no tile while all are fresh.
     const over = p.aging_overdue || 0, warn = p.aging_warn || 0;
     if (p.aging_waiting && (over || warn)) {
@@ -1908,16 +1909,16 @@ function renderStats(d) {
     expandFollowups(...sections);
     spotlight(selector);
   };
-  const FU_ALL = ["urgent", "reply", "teams", "awaiting", "flagged", "vip"];
+  // Four tiles (Joe's call 2026-11-30: Today decluttered; was six, Urgent replies and Follow-ups total folded in):
+  // urgent replies are counted in Need your reply and turn it red; the total is in Needs you's own count.
   const builtIn = [
-    statTile(urgent, "Urgent replies", urgent ? "var(--red)" : "var(--accent)", { cls: urgent ? "alarm" : "",
-      onclick: go("follow", "#fu-urgent .fu-row, #fu-teams .fu-row.sev-urgent", "urgent", "teams") }),
-    statTile(left, "Meetings left today", "var(--accent-2)",
-      { onclick: go("agenda", "#agenda > li:not(.past):not(.slot):not(.weekend-row):not(.empty):not(.err)") }),
-    statTile(due, "Tasks due / overdue", due ? "var(--amber)" : "var(--accent)", { onclick: go("tasks", "#tasks > li.overdue, #tasks > li.due-today") }),
-    statTile(needs, "Need your reply", "var(--hot)", { onclick: go("follow", "#fu-reply .fu-row", "reply") }),
-    statTile(fu, "Follow-ups total", "var(--accent-2)", { onclick: go("follow", "#followups .fu-row", ...FU_ALL) }),
-    statTile(Math.max(0, lastUnread), "Unread alerts", lastUnread > 0 ? "var(--red)" : "var(--accent)",
+    statTile(urgent + needs, "To reply", "var(--accent)", {  // red while any is urgent (the count is in the tooltip)
+      cls: urgent ? "alarm" : "", title: `${urgent} urgent · ${needs} more need your reply · ${fu} follow-ups in all`,
+      onclick: go("follow", "#fu-urgent .fu-row, #fu-teams .fu-row.sev-urgent, #fu-reply .fu-row", "urgent", "teams", "reply") }),
+    statTile(left, "Meetings left", "var(--accent)",
+      { onclick: go("agenda", "#agenda > li:not(.past):not(.slot):not(.weekend-row):not(.empty):not(.err), .a-day .dc-ev:not(.past)") }),
+    statTile(due, "Tasks due", due ? "var(--amber)" : "var(--accent)", { title: "Due today or overdue", onclick: go("tasks", "#tasks > li.overdue, #tasks > li.due-today") }),
+    statTile(Math.max(0, lastUnread), "Unread alerts", "var(--accent)",
       { onclick: () => { openTab("alerts"); spotlight("#alerts-list > li.unread"); } }),
   ];
   // Module and Pulse tiles can be async: everything is put in at once, in a fixed order, so nothing jumps or
@@ -3386,6 +3387,7 @@ window.CC = {
   get sideDesktop() { return !!sideInfo?.available; },  // ...in the desktop app: its Teams chats open in the main window
   $, el, api, guarded, fill, when, timeOf, duration, srcTag, showDialog, showMessage, confirmDialog, openTab, openExternal, loaders,
   prepDialog,  // the Prep card for a meeting
+  scheduleDialog,  // Block time (null) or block time for a task
   replyDialog,  // verified reply: compose -> review (recipients, subject, text) -> Send
   mailContent,  // an email's text with its pictures in place
   importantStar,  // the ★ before an important sender

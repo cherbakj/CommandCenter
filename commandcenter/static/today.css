@@ -1,0 +1,107 @@
+/* Today, decluttered (Joe's calls 2026-11-30: "need to clean up the today tab. looks too cluttered", and 2026-12-01:
+   "maybe smaller font and clean feel more alignments"). Loaded after the look (skin-pulse / skin-glass / shell), so it
+   wins over their tile and row rules. Nothing is lost: every action is still on its row (on hover or keyboard focus),
+   the details are in the tooltips and the cards behind the tiles.
+   - Type: one quieter scale for the whole tab: card heads .66rem caps, names .76rem, subjects and titles .8rem,
+     times .7rem in tabular figures; bold only for what's unread or urgent.
+   - Alignment: every row is a grid with fixed columns (who | subject | age, or time | title), the ★ of an important
+     sender sits in the row's left gutter so names line up, and the row's buttons float over its right edge on hover /
+     focus (on a solid backing) instead of holding empty room: titles get the whole width and times sit at the edge.
+   - The top strip: the time without seconds or the workday bar; the weather as icon, temperature and sky.
+   - The tiles: four (app.js renderStats) plus ones that only show when something needs you; the figure and a
+     one-line label in sentence case; red only when urgent.
+   - Rows: no source tags and no Urgent pill (the red rail marks it); a task's priority as a small ▲ / ▼ marker.
+   - Meetings once: where the hour grid has its column (72rem+), the Schedule list steps aside; the grid's head has
+     Yesterday and Block time, and a meeting in it opens its Prep card (daycal.js). */
+
+/* ---- top strip ---- */
+#tab-today .clock .sec, #tab-today .a-clock .xp { display: none; }
+#tab-today :is(.w-meters, .hours, .w-loc) { display: none; }
+#tab-today .a-clock .clock { font-size: 1.45rem; }
+#tab-today .a-clock .date-line { font-size: .64rem; }
+
+/* ---- tiles: figure + one-line label ---- */
+:root #tab-today .stat::after { display: none; }
+:root #tab-today .stat { gap: .5rem; padding: .3rem .65rem; min-height: 2.1rem; }
+:root #tab-today .stat .n { font-size: 1.02rem; color: var(--text); }
+:root #tab-today .stat.alarm .n { color: var(--red); }
+:root #tab-today .stat .l {
+  font: 500 .7rem/1.2 var(--font-ui); letter-spacing: 0; text-transform: none; color: var(--muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+
+/* ---- card heads: one row, the same height on every card ---- */
+#tab-today .t-head { min-height: 1.9rem; flex-wrap: nowrap; gap: .4rem; }
+#tab-today .t-head .panel-label { font-size: .64rem; white-space: nowrap; }
+#tab-today .t-head .chip, #tab-today .tw-urgent { font-size: .62rem; }
+#tab-today .t-tools { flex: none; gap: .25rem; }
+#tab-today .t-tools button.small { font-size: .7rem; padding: .16rem .5rem; }
+
+/* ---- follow-ups ---- */
+#tab-today .fu-sec-h { padding: .1rem 0; }
+#tab-today .fu-toggle { font-size: .64rem; padding: .22rem .35rem; }
+#tab-today :is(.fu-src, .task .src, #agenda .src-line > .src) { display: none; }
+#tab-today .fu-subj .tag.urgent { display: none; }
+#tab-today .list li.fu-row {
+  position: relative; grid-template-columns: minmax(6rem, 10rem) minmax(0, 1fr) 2.6rem; grid-template-areas: "who subj age";
+  column-gap: .75rem; row-gap: .05rem; min-height: 0; padding: .32rem .6rem .32rem 1.05rem;
+}
+#tab-today .fu-who { grid-area: who; font: 600 .76rem/1.3 var(--font-ui); color: var(--text); }
+#tab-today .fu-subj { grid-area: subj; font: 500 .8rem/1.3 var(--font-body); color: var(--muted); }
+#tab-today .list li.fu-row.unread .fu-subj { color: var(--text); font-weight: 600; }
+#tab-today .fu-age { grid-area: age; font: 500 .68rem/1.3 var(--font-ui); color: var(--dim); }
+#tab-today .imp-star { position: absolute; left: .32rem; top: .38rem; font-size: .62rem; margin: 0; color: var(--amber); }
+@container follow (max-width: 40rem) {
+  #tab-today .list li.fu-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "who age" "subj subj"; }
+}
+/* the row's buttons: over its right edge on hover / focus, on a solid backing */
+#tab-today .fu-acts, #tab-today .task > .actions, #tab-today #agenda li > .actions {
+  position: absolute; right: .35rem; top: 50%; transform: translateY(-50%); z-index: 1; gap: .25rem; padding: .15rem .2rem .15rem .9rem;
+  background: linear-gradient(90deg, transparent, var(--panel-solid) .8rem); border-radius: .4rem;
+}
+#tab-today :is(.fu-row, .task, #agenda li):not(:hover):not(:focus-within) :is(.fu-acts, .actions) { visibility: hidden; }
+#tab-today .fu-quick { max-width: none; opacity: 1; overflow: visible; }
+#tab-today .fu-row button.small, #tab-today .fu-row button.icon, #tab-today .task .actions button, #tab-today #agenda .actions button { font-size: .68rem; padding: .14rem .45rem; }
+#tab-today .fu-peek-more button { font-size: .66rem; }
+
+/* ---- tasks: check | priority | title (due under it) ---- */
+#tab-today #tasks li.task { position: relative; gap: .45rem; padding: .32rem .55rem; }
+#tab-today .task .grow { min-width: 0; }
+#tab-today .task .title { font: 500 .8rem/1.3 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-today .task .grow > .muted { font-size: .66rem; }
+#tab-today .task .title .tag { display: none; }  /* Overdue / Today: the row's coloured left edge says it */
+#tab-today .task .check { width: .95rem; height: .95rem; flex: none; }
+/* priority: a small marker of one width on every row (▲ High in red, ▼ Low); the button opens the priority menu,
+   Normal shows only on hover */
+#tab-today .task .prio-pill { width: 1.2rem; min-width: 0; padding: 0; justify-content: center; font-size: 0; overflow: hidden; flex: none; border: 0; background: none; }
+#tab-today .task .prio-pill > span { font-size: .62rem; }
+#tab-today .task .prio-pill.high > span { color: var(--red); }
+#tab-today .task .prio-pill.low > span { color: var(--dim); }
+#tab-today .task:not(:hover):not(:focus-within) .prio-pill:not(.high):not(.low) { visibility: hidden; }
+
+/* ---- schedule: time | title; Join stays on screen ---- */
+#tab-today #agenda li { position: relative; gap: .6rem; padding: .32rem .55rem; }
+#tab-today #agenda .time-col { min-width: 3.9rem; font: 500 .7rem/1.3 var(--font-ui); font-variant-numeric: tabular-nums; text-align: right; color: var(--accent); }
+#tab-today #agenda .title { font: 500 .8rem/1.3 var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tab-today #agenda .grow { min-width: 0; }
+#tab-today #agenda .muted { font-size: .66rem; }
+#tab-today #agenda li:has(.actions .primary) > .actions { position: static; transform: none; padding: 0; background: none; visibility: visible; }
+#tab-today #agenda li:has(.actions .primary):not(:hover):not(:focus-within) .actions > :not(.primary) { display: none; }
+
+/* ---- Today's calendar (the hour grid): its head one row like the others; the date is in the clock already ---- */
+#tab-today .a-day > .panel-head { flex-wrap: nowrap; min-height: 1.9rem; gap: .25rem; margin-bottom: .35rem; }
+#tab-today .a-day > .panel-head .panel-label { font-size: .64rem; white-space: nowrap; }
+#tab-today .a-day > .panel-head > .chip { display: none; }
+#tab-today .a-day > .panel-head button.small { font-size: .7rem; padding: .16rem .5rem; }
+#tab-today .a-day > .panel-head .t-word { display: none; }
+#tab-today .dc-title { font-size: .72rem; }
+#tab-today .dc-time { font-size: .62rem; }
+
+/* ---- Teams · Recent DMs: the same row type ---- */
+#tab-today .a-teams :is(.title, .tr-who) { font-size: .78rem; }
+#tab-today .a-teams .muted { font-size: .7rem; }
+
+/* ---- meetings once ---- */
+@container pane (min-width: 72rem) {
+  #tab-today .t-col > .a-sched { display: none; }
+}
