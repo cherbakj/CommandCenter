@@ -260,36 +260,42 @@ async def status():
 _ONLINE = {}
 
 
-def _online_since() -> str | None:
-    """When this Windows session signed in: the start time of the desktop shell (Explorer) that owns the shell
-    window, so a Console restart doesn't reset it (Today's "Online" line). Cached per shell pid; None if unknown."""
+def _logon_time():
+    """When this Windows session signed in (WTSQuerySessionInformation, WTSSessionInfo LogonTime), local, naive."""
+    if "logon" in _ONLINE:
+        return _ONLINE["logon"]
     import ctypes
     from ctypes import wintypes
+    from datetime import datetime, timedelta, timezone
+
+    class WTSINFOW(ctypes.Structure):
+        _fields_ = [("State", wintypes.DWORD), ("SessionId", wintypes.DWORD)] +             [(n, wintypes.DWORD) for n in ("InB", "OutB", "InF", "OutF", "InC", "OutC")] +             [("WinStationName", wintypes.WCHAR * 32), ("Domain", wintypes.WCHAR * 17), ("UserName", wintypes.WCHAR * 21)] +             [(n, ctypes.c_longlong) for n in ("ConnectTime", "DisconnectTime", "LastInputTime", "LogonTime", "CurrentTime")]
+    when = None
     try:
-        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
-        pid = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(user32.GetShellWindow(), ctypes.byref(pid))
-        if not pid.value:
-            return None
-        if pid.value in _ONLINE:
-            return _ONLINE[pid.value]
-        h = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
-        if not h:
-            return None
-        try:
-            ft = [wintypes.FILETIME() for _ in range(4)]
-            if not kernel32.GetProcessTimes(h, *[ctypes.byref(f) for f in ft]):
-                return None
-        finally:
-            kernel32.CloseHandle(h)
-        ticks = (ft[0].dwHighDateTime << 32) | ft[0].dwLowDateTime
-        from datetime import datetime, timedelta, timezone
-        when = datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=ticks // 10)
-        _ONLINE.clear()
-        _ONLINE[pid.value] = when.astimezone().isoformat(timespec="seconds")
-        return _ONLINE[pid.value]
+        wts = ctypes.windll.wtsapi32
+        buf, size = ctypes.c_void_p(), wintypes.DWORD()
+        if wts.WTSQuerySessionInformationW(None, wintypes.DWORD(0xFFFFFFFF), 24, ctypes.byref(buf), ctypes.byref(size)):
+            try:
+                if size.value >= ctypes.sizeof(WTSINFOW):
+                    ticks = WTSINFOW.from_address(buf.value).LogonTime
+                    if ticks > 0:
+                        when = (datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=ticks // 10)).astimezone().replace(tzinfo=None)
+            finally:
+                wts.WTSFreeMemory(buf)
     except Exception:
-        return None
+        when = None
+    _ONLINE["logon"] = when
+    return when
+
+
+def _online_since() -> str | None:
+    """Today's "Online since": the earlier of today's Windows sign-in and the first keyboard / mouse input today
+    (offhours.first_active_today, kept across Console restarts). None if neither is from today."""
+    from datetime import date
+    from . import offhours
+    today = date.today()
+    seen = [t for t in (_logon_time(), offhours.first_active_today(today)) if t and t.date() == today]
+    return min(seen).isoformat(timespec="seconds") if seen else None
 
 
 def _capture_hotkey() -> str:

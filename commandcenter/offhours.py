@@ -279,6 +279,33 @@ def _windows_locked() -> bool:
     return privacy.windows_locked()
 
 
+FIRST_KEY = "offhours:first_active"  # {"day": ISO date, "at": ISO time}: today's first input; replaced each day
+_first = {"day": None, "at": None}
+
+
+def note_first_active(at: datetime):
+    """Keep the first keyboard / mouse input of the day (unlocked), for Today's "Online since" line. One record,
+    replaced the next day; a time only (no apps, windows or keys)."""
+    day = at.date().isoformat()
+    if _first["day"] != day:
+        rec = db.kv_get(FIRST_KEY) or {}
+        if rec.get("day") == day and rec.get("at"):
+            _first.update(day=day, at=rec["at"])
+    if _first["day"] == day and _first["at"] and _first["at"] <= at.isoformat(timespec="seconds"):
+        return
+    _first.update(day=day, at=at.isoformat(timespec="seconds"))
+    db.kv_set(FIRST_KEY, dict(_first))
+
+
+def first_active_today(today: date | None = None) -> datetime | None:
+    day = (today or date.today()).isoformat()
+    rec = _first if _first["day"] == day else (db.kv_get(FIRST_KEY) or {})
+    try:
+        return datetime.fromisoformat(rec["at"]) if rec.get("day") == day and rec.get("at") else None
+    except (KeyError, ValueError, TypeError):
+        return None
+
+
 _tracker = Tracker()
 state = {"last_sample": None, "started": None, "active": False}
 
@@ -296,6 +323,8 @@ def sample_once(now: datetime | None = None, idle: float | None = None, locked: 
     locked = _windows_locked() if locked is None else locked
     idle = real_idle_seconds() if idle is None else idle
     last_input = now - timedelta(seconds=idle) if idle is not None and idle >= 0 else None
+    if not locked and last_input is not None and last_input.date() == now.date():
+        note_first_active(last_input)
     grown = _tracker.sample(last_input, locked, s["idle_minutes"])
     # "Working off-hours right now": the session reached this minute or the one before, outside work hours.
     state["active"] = bool(_tracker.end and now - _tracker.end < timedelta(minutes=2) and is_off(now, s))

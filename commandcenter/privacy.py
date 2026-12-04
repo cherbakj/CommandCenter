@@ -387,7 +387,7 @@ def inventory() -> list[dict]:
         add("offhours", "Off-hours work log", "Work",
             "Only whether this PC had keyboard or mouse input while Windows was unlocked (checked once a minute), "
             "never which app, window, file or key. Logged only while Console is running.",
-            "Start and end times of activity outside work hours, per day (offhours_log). Nothing from work hours.",
+            "Start and end times of activity outside work hours, per day (offhours_log), and the time of today's first input (for Today's Online since; replaced each day). Nothing else from work hours.",
             dpapi, _days(r.get("offhours_days")), connected=oh["enabled"],
             state=(f"On · {oh_days or 0} day(s) logged" if oh["enabled"] else "Off (offhours.enabled)") + " · visible in Privacy mode (work data)")
 
