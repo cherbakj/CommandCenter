@@ -202,7 +202,12 @@ const tabAllowed = (id) => !SIDE || side.tabs.has(id);
 
 const SPLIT_MIN_WIDTH = 1600;
 // The side window splits from a narrower width: Teams | Outlook on a second screen at 150% (1280 px) still fits.
-const splitMin = () => (SIDE ? 1100 : SPLIT_MIN_WIDTH);
+// Laptop fit (shell.css; Joe's call 2026-12-04: "for laptop do only one tab at a time for space, no side by side of comms
+// and work"): in a laptop-sized main window (up to 2000 x 1120 CSS px) one pane at a time, as below 1600 px: no Split,
+// and Work | Work takes turns. The same media query as shell.css's.
+const LAPTOP_FIT = "(max-width: 2000px) and (max-height: 1120px)";
+const laptopFit = () => !SIDE && matchMedia(LAPTOP_FIT).matches;
+const splitMin = () => (SIDE ? 1100 : laptopFit() ? Infinity : SPLIT_MIN_WIDTH);
 const SPLIT_DEFAULT = 0.44;
 const PANE_OF = {
   today: "comms", alerts: "comms", mail: "comms", calendar: "comms", teams: "comms", "pulse-feedback": "comms", personal: "comms", donta: "comms",
@@ -429,7 +434,7 @@ function workPairDialog() {
   const left = pick(tabs.includes(cur.left) ? cur.left : tabs[0], "Left tab");
   const right = pick(tabs.includes(cur.right) && cur.right !== left.value ? cur.right : tabs.find((t) => t !== left.value), "Right tab");
   const err = el("div", { class: "err", role: "alert" });
-  const narrow = window.innerWidth < SPLIT_MIN_WIDTH;
+  const narrow = window.innerWidth < splitMin();
   const go = () => {
     if (left.value === right.value) { err.textContent = "Pick two different tabs."; return; }
     $("#dialog").close();
@@ -437,7 +442,7 @@ function workPairDialog() {
   };
   showDialog(el("h3", {}, "Work | Work"),
     el("p", { class: "muted" }, "Two WORK tabs side by side. The header stays as it is: a COMMS tab you open shows on the left, in place of the left tab, and another WORK tab replaces the right one."),
-    narrow ? el("p", { class: "muted" }, "This window is too narrow for both: they take turns until it's wider.") : null,
+    narrow ? el("p", { class: "muted" }, laptopFit() ? "On a laptop-sized window they take turns, one at a time." : "This window is too narrow for both: they take turns until it's wider.") : null,
     el("div", { class: "ww-pick" },
       el("label", {}, el("span", { class: "field-label" }, "Left"), left),
       el("button", { type: "button", class: "small subtle", title: "Swap left and right", "aria-label": "Swap left and right",
@@ -455,12 +460,12 @@ function workPairDialog() {
 function renderFocusButton() {
   const b = $("#focus-layout");
   if (!b) return;
-  const on = focusOn(), narrow = window.innerWidth < SPLIT_MIN_WIDTH;
+  const on = focusOn(), narrow = window.innerWidth < splitMin();
   const s = on ? focusSides() : layout.pair;
   b.hidden = !focusReady();
   b.setAttribute("aria-pressed", String(on));
   b.textContent = "⧉ Work | Work";
-  b.title = on ? `Work | Work: ${labelOf(s.left)} left, ${labelOf(s.right)} right${narrow ? " (window too narrow for both: one pane at a time)" : ""}. Click to go back.`
+  b.title = on ? `Work | Work: ${labelOf(s.left)} left, ${labelOf(s.right)} right${narrow ? (laptopFit() ? " (laptop-sized window: one pane at a time)" : " (window too narrow for both: one pane at a time)") : ""}. Click to go back.`
     : `Work | Work: ${labelOf(s.left)} and ${labelOf(s.right)} side by side; the header and alerts stay`;
 }
 

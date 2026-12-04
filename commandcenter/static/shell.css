@@ -12,7 +12,18 @@
   --rail-w: 13.6rem;
   --rail-gap: .65rem;
 }
-@media (max-width: 1399px) { :root { --rail-w: 3.7rem; } }
+@media (max-width: 1399px), (max-width: 2000px) and (max-height: 1120px) { :root { --rail-w: 3.7rem; } }
+/* ---- Laptop fit (Joe's call 2026-12-04: "an optimized size version for laptop 17 inch screen", "smaller text that
+   fits"): in a laptop-sized window (up to 2000 x 1120 CSS px: the 17" laptop's 1920x1080 at 100%, a 1080p laptop at
+   125%, a 2K one at 150%) the rail keeps only its icons (below), the text is 90% of the Profile's size, and the gaps
+   and the top strip are tighter. The big monitors (2560x1392, 3440x1392, 3840x1032) keep the full layout. Zooming out
+   (Ctrl -) makes the window wider in CSS px, so it lifts by itself there. ---- */
+@media (max-width: 2000px) and (max-height: 1120px) {
+  :root {
+    --rail-gap: .45rem; --header-h: 3.1rem;
+    font-size: calc(clamp(14px, calc(8px + .25vw + .35vh), 19px) * var(--pf-scale, 1) * .9);
+  }
+}
 
 body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
 
@@ -82,8 +93,8 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
 .rail-me-role { font: 500 .64rem/1.2 var(--font-ui); color: var(--dim); white-space: nowrap; }
 .rail-me-name:empty { display: none; }
 
-/* Icons only (under 1400 px, or a narrow side window): the label on hover (title), counts on the icon. */
-@media (max-width: 1399px) {
+/* Icons only (under 1400 px, a narrow side window, or Laptop fit): the label on hover (title), counts on the icon. */
+@media (max-width: 1399px), (max-width: 2000px) and (max-height: 1120px) {
   .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
   .rail-brand-text, .rail .nav-text, .rail-me { display: none; }
   .rail .navs { padding: .1rem .4rem .8rem; }
