@@ -508,6 +508,27 @@ def meetings_range(days=10) -> list[dict]:
     return _meetings(start, start + timedelta(days=days), limit=400, all_day=True)
 
 
+def header_meetings(count=6) -> dict:
+    """The header's timeline and next-meeting highlight in one read: `meetings` as next_meetings gives them, and `day`,
+    today's timed items from midnight to midnight (lunch blocks included, marked; all-day, cancelled and 12-hour+
+    items left out), for the day's rail."""
+    now = datetime.now()
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    seen = _meetings(midnight, max(midnight + timedelta(days=1), now + timedelta(hours=24)), limit=80)
+
+    def timed(m):
+        start, end = datetime.fromisoformat(m["start"]), datetime.fromisoformat(m["end"])
+        return not m["canceled"] and not m["all_day"] and end - start <= timedelta(hours=12)
+
+    day = [m for m in seen if timed(m) and datetime.fromisoformat(m["start"]) < midnight + timedelta(days=1)
+           and datetime.fromisoformat(m["end"]) > midnight]
+    upcoming = [m for m in seen if timed(m) and not m["lunch"] and datetime.fromisoformat(m["end"]) > now
+                and datetime.fromisoformat(m["start"]) < now + timedelta(hours=24)]
+    if not any(datetime.fromisoformat(m["start"]) > now for m in upcoming):
+        upcoming = next_meetings(count)
+    return {"meetings": upcoming[:count], "day": day}
+
+
 def next_meetings(count=6) -> list[dict]:
     """The header's next-meeting highlight: what's on now and what's coming, soonest first. Lunch blocks and all-day
     events don't count, as for the meeting reminders, nor do cancelled meetings or anything over 12 hours (a multi-day

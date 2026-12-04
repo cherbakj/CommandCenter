@@ -154,33 +154,62 @@ nav button.active:hover { background: transparent; }
 .nav-drop-caret { font-size: .7em; opacity: .8; }
 body > header.nav-collapsed .nav-drop { display: inline-flex; }
 body > header.nav-collapsed .nav-group button[data-tab] { display: none; }
-/* Next meeting (nextmeeting.js): takes the header's free space and sits in the middle of it. Flat on purpose: no
-   animation or blur up here, on every tab (see "Background motion and typing lag" in PROJECT.md). */
-.next-meeting { flex: 1 1 0; min-width: 15rem; display: flex; align-items: center; justify-content: center; container: nm / inline-size; }
-.next-meeting[hidden] { display: none; }
+/* Next meeting and the day's rail (nextmeeting.js): the top strip's free space, the chip then the rail filling the
+   rest. Flat on purpose: no animation or blur up here, on every tab (see "Background motion and typing lag" in
+   PROJECT.md). Colours: green more than 15 minutes out, amber within 15, red once it's started (Joe's call 2026-12-03). */
+.next-meeting {
+  --nm-go: 47 191 113;
+  flex: 1 1 0; min-width: 15rem; display: flex; align-items: center; gap: .9rem; container: nm / inline-size;
+}
+.next-meeting[hidden], .next-meeting [hidden] { display: none !important; }
 .nm-chip {
-  --nm-c: var(--accent-2-rgb);
-  display: flex; align-items: center; gap: .2rem; min-width: 0; max-width: 100%; padding: .12rem; border-radius: var(--r-pill);
-  border: 1px solid rgb(var(--nm-c) / .6); background: rgb(var(--nm-c) / .13);
+  --nm-c: var(--nm-go);
+  flex: 0 1 auto; display: flex; align-items: center; gap: .2rem; min-width: 0; max-width: min(34rem, 55%); padding: .12rem;
+  border-radius: var(--r-pill); border: 1px solid rgb(var(--nm-c) / .6); background: rgb(var(--nm-c) / .13);
 }
 .nm-chip.nm-soon { --nm-c: var(--amber-rgb); }
 .nm-chip.nm-live { --nm-c: var(--red-rgb); }
 .nm-chip.nm-later { border-color: var(--line); background: rgb(255 255 255 / .035); }
-.nm-chip.nm-later .nm-when { color: var(--muted); }
+.nm-chip.nm-later .nm-when, .nm-chip.nm-later .nm-dot { color: var(--muted); }
 .nm-chip.nm-later .nm-subject { color: var(--muted); font-weight: 500; }
 button.nm-main {
-  display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .26rem .75rem; white-space: nowrap;
+  display: flex; align-items: center; gap: .55rem; min-width: 0; padding: .26rem .75rem .26rem .6rem; white-space: nowrap;
   font: 600 .86rem var(--font-ui); letter-spacing: .01em; text-transform: none; color: var(--text);
   background: transparent; border: 1px solid transparent; border-radius: var(--r-pill); box-shadow: none;
 }
 button.nm-main:hover { color: #fff; background: rgb(var(--nm-c) / .14); border-color: transparent; box-shadow: none; }
+.nm-dot { flex: none; width: .55rem; height: .55rem; border-radius: 50%; color: rgb(var(--nm-c)); background: currentColor; }
 .nm-when { flex: none; font-weight: 700; color: rgb(var(--nm-c)); }
 .nm-subject { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .nm-time, .nm-then { flex: none; font-weight: 500; font-size: .8rem; color: var(--muted); }
 .nm-time:empty, .nm-then:empty { display: none; }
 button.nm-join { flex: none; border-radius: var(--r-pill); }
-@container nm (max-width: 38rem) { .nm-then { display: none; } }
-@container nm (max-width: 28rem) { .nm-time { display: none; } }
+/* the rail: the workday as a line, a block per meeting, the part gone shaded, a red now marker, hours under it */
+.nm-rail { flex: 1 1 18rem; min-width: 12rem; display: flex; flex-direction: column; gap: .1rem; padding-top: .05rem; }
+.nm-track { position: relative; height: 1.15rem; border-radius: .4rem; overflow: hidden; background: rgb(255 255 255 / .035); border: 1px solid var(--line); }
+.nm-done { position: absolute; inset: 0 auto 0 0; background: rgb(var(--accent-rgb) / .08); pointer-events: none; }
+button.nm-ev {
+  position: absolute; top: .12rem; bottom: .12rem; min-width: 0; margin: 0; padding: 0 .35rem; border-radius: .25rem;
+  display: flex; align-items: center; overflow: hidden; white-space: nowrap; text-transform: none; letter-spacing: 0;
+  font: 600 .62rem/1 var(--font-ui); color: var(--text); box-shadow: none;
+  background: rgb(var(--accent-rgb) / .22); border: 1px solid rgb(var(--accent-rgb) / .45);
+}
+button.nm-ev:hover { background: rgb(var(--accent-rgb) / .34); box-shadow: none; }
+.nm-ev-t { overflow: hidden; text-overflow: ellipsis; }
+button.nm-ev.past { opacity: .4; }
+button.nm-ev.lunch { cursor: default; color: var(--muted); border-color: var(--line);
+  background: repeating-linear-gradient(135deg, rgb(255 255 255 / .07) 0 .25rem, transparent .25rem .5rem); }
+button.nm-ev.focus.nm-go { background: rgb(var(--nm-go) / .3); border-color: rgb(var(--nm-go)); }
+button.nm-ev.focus.nm-soon { background: rgb(var(--amber-rgb) / .32); border-color: var(--amber); }
+button.nm-ev.focus.nm-live { background: rgb(var(--red-rgb) / .34); border-color: var(--red); }
+.nm-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--red); z-index: 2; pointer-events: none; }
+.nm-ticks { position: relative; height: .62rem; }
+.nm-tick { position: absolute; transform: translateX(-50%); font: 500 .56rem/1 var(--font-ui); color: var(--dim); white-space: nowrap; }
+.nm-tick:first-child { transform: none; }
+.nm-tick:last-child { transform: translateX(-100%); }
+@container nm (max-width: 52rem) { .nm-then { display: none; } }
+@container nm (max-width: 42rem) { .nm-time { display: none; } }
+@container nm (max-width: 30rem) { .nm-rail { display: none; } .nm-chip { max-width: 100%; } }
 .header-right { margin-left: auto; display: flex; align-items: center; gap: .5rem; flex: none; }
 .layout-toggle { min-width: 5.6rem; }
 .layout-toggle[aria-pressed="true"] { color: var(--accent-2); border-color: rgb(var(--accent-2-rgb) / .6); }
@@ -1120,7 +1149,7 @@ body > header.hdr-tight .status .dot { margin-right: 0; }
    (its Prep card is on Today's Schedule); past that the tab dropdowns scroll sideways. */
 body > header { flex-wrap: nowrap; }
 body > header.hdr-min .next-meeting { min-width: 8rem; flex: 0 1 auto; }
-body > header.hdr-min .nm-subject, body > header.hdr-min .nm-time, body > header.hdr-min .nm-then { display: none; }
+body > header.hdr-min .nm-subject, body > header.hdr-min .nm-time, body > header.hdr-min .nm-then, body > header.hdr-min .nm-rail { display: none; }
 body > header.hdr-min .search-btn kbd { display: none; }
 body > header.hdr-min .search-btn::before { content: "⌕"; }
 body > header.hdr-min .layout-toggle { display: none; }

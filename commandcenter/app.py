@@ -828,12 +828,13 @@ async def meetings(hours: int = 24):
 
 @app.get("/api/meetings/next")
 async def next_meetings():
-    """The header's next-meeting highlight. An Outlook problem leaves it as it was (meetings: null)."""
+    """The header's timeline and next-meeting highlight (outlook.header_meetings: `meetings` to come, `day` for the
+    day's rail). An Outlook problem leaves it as it was (meetings: null, day: null)."""
     try:
-        return {"meetings": await outlook.call(outlook.next_meetings)}
+        return await outlook.call(outlook.header_meetings)
     except Exception as e:
         log.info("Next meetings: not read (%s)", type(e).__name__)
-        return {"meetings": None}
+        return {"meetings": None, "day": None}
 
 
 @app.get("/api/meetings/prep")

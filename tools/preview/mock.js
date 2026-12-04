@@ -578,7 +578,8 @@
         const list = [...agenda, ...futureMeetings(1)].filter((m) => new Date(m.end) > new Date() && new Date(m.start) < end).sort((a, b) => a.start.localeCompare(b.start));
         return json({ meetings: list }); }
       case "/meetings/next": return json({ meetings: [...agenda, ...futureMeetings(1)].filter((m) => !m.lunch && !m.all_day && new Date(m.end) > new Date())
-        .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 3) });
+        .sort((a, b) => a.start.localeCompare(b.start)).slice(0, 3),
+        day: agenda.filter((m) => !m.all_day) });
       case "/teams/recent": return json({ set_up: true, state: teamsState(), recent: teamsRecent(), read_at: at(-2) });
       case "/websites/sites": return json({ sites: [
         { id: "s1", name: "Dealer portal", url: "https://portal.example.com/", other_hosts: [], username: "jordan.park", has_password: true },
