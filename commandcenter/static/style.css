@@ -1327,3 +1327,12 @@ button.send-btn:focus-visible { color: #001418; }
 .lo-show { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; color: var(--muted); margin-left: .2rem; white-space: nowrap; }
 .lo-show input { margin: 0; }
 .lo-empty { margin: .3rem 0; font-size: .76rem; }
+
+/* ---- Cancelled meetings (2026-12-04, Joe: "fix the canceled meeting that says join"): kept on the calendars as Outlook
+   keeps them, struck through and dim, never a Join or Prep; they don't count as meetings or busy time. ---- */
+#agenda li.canceled-row { opacity: .6; }
+#agenda li.canceled-row .title { font-weight: 500; color: var(--muted); }
+#agenda .tag.canceled { margin-left: .4rem; color: var(--muted); border-color: var(--line); background: none; text-decoration: none; }
+.dc-ev.k-canceled { --ev: #7d8790; opacity: .55; background: rgb(var(--glass-rgb, 36 42 49) / .6); }
+.dc-ev.k-canceled .dc-title, .dc-allday-ev.k-canceled, .pl-mtg.canceled .pl-title { text-decoration: line-through; color: var(--muted); font-weight: 500; }
+.pl-mtg.canceled { opacity: .65; }

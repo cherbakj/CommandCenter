@@ -938,7 +938,7 @@ const alertActionTypes = {};
 // ...and add buttons to meeting rows (Today agenda, prep card, Calendar tab): CC.addMeetingAction(fn(meeting, where)).
 const meetingActionSources = [];
 function meetingActions(m, where) {
-  if (m?.lunch) return [];  // a lunch block (outlook.py _is_lunch) isn't a meeting: no notes / prep actions
+  if (m?.lunch || m?.canceled) return [];  // a lunch block (outlook.py _is_lunch) or a cancelled meeting: no notes / prep actions
   return meetingActionSources.flatMap((fn) => { try { return [fn(m, where)].flat().filter(Boolean); } catch { return []; } });
 }
 // ...and to received emails (Mail list rows, the reader, a follow-up row's ⋯ menu): CC.addMailAction(fn(mail, where)),
@@ -2090,7 +2090,7 @@ function expandFollowups(...keys) {
 
 function renderStats(d) {
   const agenda = Array.isArray(d.agenda) ? d.agenda : [];
-  const left = agenda.filter((m) => !m.lunch && new Date(m.end) > new Date()).length;
+  const left = agenda.filter((m) => !m.lunch && !m.canceled && new Date(m.end) > new Date()).length;
   const today = isoDate(new Date());
   const due = d.tasks.items.filter((t) => t.due && t.due <= today).length;
   const { total: fu, urgent, needs } = followupCounts(d);
@@ -2148,7 +2148,7 @@ function freeSlots(agenda, now = new Date()) {
   const at = (h) => new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, Math.round(h * 60));
   const dayEnd = at(WORKDAY.end);
   let cursor = new Date(Math.max(at(WORKDAY.start), roundUp(now, 15)));
-  const busy = (Array.isArray(agenda) ? agenda : []).map((m) => [new Date(m.start), new Date(m.end)])
+  const busy = (Array.isArray(agenda) ? agenda : []).filter((m) => !m.canceled).map((m) => [new Date(m.start), new Date(m.end)])
     .filter(([s, e]) => !isNaN(s) && !isNaN(e)).sort((a, b) => a[0] - b[0]);
   const slots = [];
   const push = (s, e) => { if (e - s >= 30 * 60000) slots.push({ start: s, end: e }); };
@@ -2191,6 +2191,15 @@ function renderAgenda(agenda) {
       el("div", { class: "grow" },
         el("div", { class: "title" }, "🍽 Lunch", live && el("span", { class: "tag live" }, "Now")),
         el("div", { class: "muted src-line" }, srcTag("calendar", "lunch block"), "Not counted as a meeting"))) };
+    // A cancelled meeting stays on the list (Outlook keeps it until it's removed there), struck through, with no Join
+    // or Prep: only Open, to remove it in Outlook.
+    if (m.canceled) return { at: start, node: el("li", { class: `canceled-row ${end <= now ? "past" : ""}` },
+      el("div", { class: "time-col" }, timeOf(m.start), el("div", { class: "muted" }, timeOf(m.end))),
+      el("div", { class: "grow" },
+        el("div", { class: "title" }, el("s", {}, m.subject.replace(/^\s*(canceled|cancelled)\s*:\s*/i, "")), el("span", { class: "tag canceled" }, "Canceled")),
+        el("div", { class: "muted src-line" }, srcTag("calendar"), "Not counted as a meeting")),
+      el("div", { class: "actions" },
+        el("button", { class: "small m-open", title: "Open it in Outlook (to remove it from your calendar)", onclick: () => guarded(() => api("/api/outlook/open", { id: m.id })) }, "Open"))) };
     return { at: start, node: el("li", { class: live ? "now" : end <= now ? "past" : "" },
       el("div", { class: "time-col" }, timeOf(m.start), el("div", { class: "muted" }, timeOf(m.end))),
       el("div", { class: "grow" },
@@ -2897,7 +2906,7 @@ function setBadge(sel, n, text) {
 
 function updateTodayCounts(d) {
   const agenda = Array.isArray(d.agenda) ? d.agenda : [];
-  $("#agenda-count").textContent = d.agenda?.error ? "!" : agenda.filter((m) => !m.lunch).length;
+  $("#agenda-count").textContent = d.agenda?.error ? "!" : agenda.filter((m) => !m.lunch && !m.canceled).length;
   const items = d.tasks?.items || [];
   const high = items.filter((t) => t.priority === "high").length;
   $("#tasks-count").textContent = items.length;
@@ -3209,7 +3218,7 @@ function paletteSources() {
     const next = agenda.find((m) => m.join_url && new Date(m.end) > now);
     if (next) add("Commands", `Join next meeting: ${next.subject}`, timeOf(next.start), () => joinMeeting(next.join_url));
     for (const m of agenda) add("Agenda", m.subject, timeOf(m.start), () => guarded(() => api("/api/outlook/open", { id: m.id })));
-    for (const m of agenda.filter((m) => !m.lunch && new Date(m.end) > now)) add("Agenda", `Prep: ${m.subject}`, timeOf(m.start), () => prepDialog(m.id, m));
+    for (const m of agenda.filter((m) => !m.lunch && !m.canceled && new Date(m.end) > now)) add("Agenda", `Prep: ${m.subject}`, timeOf(m.start), () => prepDialog(m.id, m));
     for (const t of todayData.tasks.items) add("Tasks", t.subject, dueText(t.due), () => t.url ? openExternal(t.url) : guarded(() => api("/api/outlook/open", { id: t.id })));
     const f = todayData.followups.error ? {} : todayData.followups;
     const seenFu = new Set();  // a message can be in two groups (e.g. needs a reply and flagged): list it once

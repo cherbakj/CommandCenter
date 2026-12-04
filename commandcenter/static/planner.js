@@ -55,12 +55,12 @@
   function meetingRow(m) {
     const now = new Date();
     const live = new Date(m.start) <= now && now < new Date(m.end);
-    return el("li", { class: `pl-mtg ${live ? "live" : ""} ${new Date(m.end) <= now ? "past" : ""} ${m.status === "tentative" ? "tentative" : ""}` },
+    return el("li", { class: `pl-mtg ${m.canceled ? "canceled" : ""} ${live ? "live" : ""} ${new Date(m.end) <= now ? "past" : ""} ${m.status === "tentative" ? "tentative" : ""}` },
       el("div", { class: "pl-time" }, m.all_day ? "All day" : `${clock(m.start)}`),
       el("div", { class: "pl-body" },
         el("div", { class: "pl-title" }, m.subject),
         el("div", { class: "muted src-line" }, CC.srcTag(m.join_url ? "meeting" : "calendar", m.organizer ? `organizer ${m.organizer}` : ""),
-          [m.all_day ? "" : `until ${clock(m.end)}`, m.location, m.status && m.status !== "busy" ? m.status : ""].filter(Boolean).join(" · "))),
+          [m.canceled ? "Canceled" : "", m.all_day ? "" : `until ${clock(m.end)}`, m.location, m.status && m.status !== "busy" ? m.status : ""].filter(Boolean).join(" · "))),
       el("div", { class: "pl-acts" },
         m.join_url && new Date(m.end) > now && el("button", { class: "small primary", onclick: () => CC.joinMeeting(m.join_url) }, "Join"),
         !m.all_day && CC.meetingActions ? CC.meetingActions(m, "planner") : null,
@@ -134,7 +134,7 @@
   // ---- the time grid ------------------------------------------------------------------------------------
   const LONG_HOURS = 12;  // a timed event longer than this (a multi-day hold) goes in the strip, with the all-day ones
   const hourLabel = (h) => new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: "numeric" });
-  const KIND_LABEL = { meeting: "Teams meeting", calendar: "Outlook", personal: "Personal", lunch: "Lunch block (not a meeting)" };
+  const KIND_LABEL = { meeting: "Teams meeting", calendar: "Outlook", personal: "Personal", lunch: "Lunch block (not a meeting)", canceled: "Canceled (not a meeting)" };
 
   // A click on anything but a personal entry: its full row (Join, Notes, Open) in a dialog.
   const detail = (row) => CC.showDialog(el("ul", { class: "pl-list" }, row), el("div", { class: "row" }, el("button", { value: "cancel", class: "subtle" }, "Close")));
@@ -143,7 +143,7 @@
   // (privacy.js, privacy.css, dropPersonal below), so overlay and personal items must always carry them.
   function dayEvents(d) {
     const out = [];
-    for (const m of d.meetings) out.push({ kind: m.lunch ? "lunch" : m.join_url ? "meeting" : "calendar", allDay: m.all_day, start: new Date(m.start), end: new Date(m.end),
+    for (const m of d.meetings) out.push({ kind: m.lunch ? "lunch" : m.canceled ? "canceled" : m.join_url ? "meeting" : "calendar", allDay: m.all_day, start: new Date(m.start), end: new Date(m.end),
       title: m.subject, where: m.location, m, cls: m.status === "tentative" ? "tentative" : "", open: () => detail(meetingRow(m)) });
     for (const e of d.overlays || []) out.push({ kind: "overlay", allDay: e.all_day, start: new Date(e.start), end: new Date(e.end),
       title: e.busy ? "Busy" : e.title, where: e.location, calendar: e.calendar, color: e.color, cls: `pl-ovl ${e.busy ? "pl-ovl-busy" : ""}`, open: () => detail(overlayRow(e)) });
@@ -178,7 +178,7 @@
     x.time ? `${hhmm(x.time)} ` : "", x.title || "(untitled)");
 
   function dayHead(d, isToday, weekend) {
-    const date = dayDate(d.date), overlays = d.overlays || [], meetings = d.meetings.filter((m) => !m.lunch).length;
+    const date = dayDate(d.date), overlays = d.overlays || [], meetings = d.meetings.filter((m) => !m.lunch && !m.canceled).length;
     return el("div", { class: `pl-head ${isToday ? "today" : ""}` },
       el("div", { class: "pl-head-day" },
         el("div", { class: "pl-dow" }, isToday ? "Today" : date.toLocaleDateString([], { weekday: "short" })),

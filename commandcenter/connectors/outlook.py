@@ -425,7 +425,7 @@ def current_focus_block(keywords) -> dict | None:
     """The calendar event happening now whose subject contains a focus keyword, if any."""
     now = datetime.now()
     for m in _meetings(now, now + timedelta(minutes=1)):
-        if any(k.lower() in m["subject"].lower() for k in keywords):
+        if not m["canceled"] and any(k.lower() in m["subject"].lower() for k in keywords):
             return m
     return None
 
@@ -485,6 +485,7 @@ def _meetings(start, end, limit=50, all_day=False) -> list[dict]:
             subject = item.Subject or "(no subject)"
             m_start, m_end = _local_time(item.Start), _local_time(item.End)
             lunch = _is_lunch(item, subject, m_start, m_end, rule)
+            canceled = _is_canceled(item)
             out.append({
                 "id": item.EntryID,
                 "subject": "Lunch" if lunch else subject,
@@ -493,10 +494,10 @@ def _meetings(start, end, limit=50, all_day=False) -> list[dict]:
                 "end": m_end.isoformat(timespec="minutes"),
                 "location": item.Location or "",
                 "organizer": item.Organizer or "",
-                "join_url": link.group(0) if link else None,
+                "join_url": link.group(0) if link and not canceled else None,  # nothing to join once it's cancelled
                 "all_day": bool(item.AllDayEvent),
                 "status": OL_BUSY_STATUS.get(item.BusyStatus, ""),
-                "canceled": _is_canceled(item),
+                "canceled": canceled,
             })
         item = found.GetNext()
     return out
@@ -1317,7 +1318,7 @@ def scan_meetings() -> list[tuple[dict, int]]:
     due = []
     now = datetime.now()
     for m in upcoming_meetings(hours=max(reminders) / 60 + 1):
-        if m["lunch"]:
+        if m["lunch"] or m["canceled"]:  # no reminder or pop-up for a lunch block or a cancelled meeting
             continue
         minutes = (datetime.fromisoformat(m["start"]) - now).total_seconds() / 60
         if minutes < -2:  # a "now" (0) reminder still fires if a scan lands up to 2 minutes after the start

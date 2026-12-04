@@ -29,7 +29,7 @@
     const date = day.date;
     const out = [];
     for (const m of day.meetings || []) {
-      out.push({ kind: m.lunch ? "lunch" : m.join_url ? "meeting" : "calendar", allDay: m.all_day, start: new Date(m.start), end: new Date(m.end),
+      out.push({ kind: m.lunch ? "lunch" : m.canceled ? "canceled" : m.join_url ? "meeting" : "calendar", allDay: m.all_day, start: new Date(m.start), end: new Date(m.end),
         title: m.subject, where: m.location, m });
     }
     for (const e of day.overlays || []) {
@@ -68,7 +68,7 @@
 
   CC.calendarColumns = layoutColumns;  // the Calendar tab's time grid too (planner.js)
 
-  const KIND_LABEL = { meeting: "Teams meeting", calendar: "Outlook", personal: "Personal", lunch: "Lunch block (not a meeting)" };
+  const KIND_LABEL = { meeting: "Teams meeting", calendar: "Outlook", personal: "Personal", lunch: "Lunch block (not a meeting)", canceled: "Canceled (not a meeting)" };
 
   function block(ev, startH, now) {
     const past = ev.end <= now, live = ev.start <= now && now < ev.end;
@@ -80,7 +80,7 @@
     let main;
     // A meeting opens its Prep card (attendees, recent mail, Open in Outlook): on a wide pane Today shows meetings only
     // here (2026-11-30). A lunch block opens in Outlook as before.
-    if (ev.m && ev.kind !== "lunch" && CC.prepDialog) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nPrep: attendees, recent mail`,
+    if (ev.m && ev.kind !== "lunch" && ev.kind !== "canceled" && CC.prepDialog) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nPrep: attendees, recent mail`,
       "aria-label": `${ev.title}, ${span}: prep`, onclick: () => CC.prepDialog(ev.m.id, ev.m) }, ...text);
     else if (ev.m) main = el("button", { type: "button", class: "dc-main", title: `${tip}\nOpen in Outlook`, "aria-label": `${ev.title}, ${span}: open in Outlook`,
       onclick: () => guarded(() => api("/api/outlook/open", { id: ev.m.id })) }, ...text);
@@ -138,7 +138,7 @@
     const nowLine = nowH >= startH && nowH <= endH
       ? el("div", { class: "dc-now", title: `Now ${clock(now)}`, "aria-hidden": "true" }) : null;
     nowLine?.style.setProperty("--t", String(nowH - startH));
-    const left = timed.filter((e) => e.kind !== "lunch" && e.end > now).length;
+    const left = timed.filter((e) => e.kind !== "lunch" && e.kind !== "canceled" && e.end > now).length;
     const empty = !timed.length && !chips.length
       ? el("div", { class: "dc-empty muted" }, weekend ? "Weekend: nothing on the calendar." : "Nothing on the calendar today.") : null;
     grid.style.setProperty("--hours", String(endH - startH));
