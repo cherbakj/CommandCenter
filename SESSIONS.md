@@ -37,36 +37,19 @@ A new Today layout built to Joe's list is in the demo artifact for him to review
 ### First thing: push the backup
 - `git push origin main`: this log (823f32d) didn't reach GitHub on 12-03 because the permission check blocked the push. Joe: "try push tomorrow". Check `git ls-remote origin main` matches `git rev-parse HEAD`.
 
-### Next (Joe, 16:14): "the timeline rail should be at the top where the current reminder is for the next meeting"
-- Move the timeline out of Today's body into the **top strip**, replacing the next-meeting chip (`nextmeeting.js`, `#next-meeting`). That puts it on every tab, coloured as now: green more than 15 min out, amber within 15, red when started. Keep Join and the click to Prep.
-- It needs a compact form for the slim strip:
-  - a thin rail with the meeting blocks and the now marker;
-  - the next meeting's "in 12m · subject" beside it;
-  - it sheds parts as the strip tightens (`fitHeader`).
-- Then drop `#today-line` from Today; the header band stays.
-- Work in `../CommandCenter-today2`.
-- The rail runs in the page on data from `/api/meetings/next` or Today's agenda; it must not add Outlook reads.
-- The subject shows during screen shares, as the chip's did.
-- Check at all 8 sizes, republish the artifact, and merge only on Joe's OK.
-
-### Next, also (Joe, 16:20): "add images that represent the various work applications for the docks"
-- Give each docked or embedded work app a picture that shows which app it is, instead of the generic line icon. The apps:
-  - VS Code (`codedock`);
-  - SSMS (SQL tab);
-  - Outlook (Mail tab / side window);
-  - ScreenConnect;
-  - Teams and the Meeting tab;
-  - Pulse;
-  - Websites / Okta.
-- Where:
-  - the rail tab icons (app.js `railIcon`);
-  - each dock's bar, beside the window title;
-  - the per-window buttons in multi-window docks (VS Code projects, ScreenConnect sessions);
-  - the empty "Dock …" states.
-- Ask Joe first, in one line, between two options:
-  - **(a)** the apps' own icons, read locally from the installed, signed exes (Code.exe, Ssms.exe, OUTLOOK.EXE, ScreenConnect.WindowsClient.exe, ms-teams) and cached as PNGs under `static/`, with no network;
-  - **(b)** simple drawn marks in the Sonance look.
-- Either way, nothing is loaded from outside 127.0.0.1 (CSP `img-src`). Keep icons legible at the collapsed rail width (under 1400 px). Check at all 8 sizes, republish the artifact, merge on his OK.
+### Done in the evening (20:24-20:50, on `today-cal`, not merged)
+Both items Joe left for 12-04 were built that evening. The artifact (Demo tab) shows them.
+- `0acf23a` **The day's timeline is in the top strip** (Joe, 16:14: "the timeline rail should be at the top where the current reminder is for the next meeting"):
+  - The next-meeting chip, then the day as a rail beside it, on every tab: meeting blocks (past dim, lunch hatched), the part gone shaded, a red now marker, hours under it.
+  - Colours on the chip's dot and its block: green more than 15 min out, amber within 15, red once on. Join and Prep on the chip; a block opens Prep.
+  - `/api/meetings/next` now returns `day` too, in the same Outlook read (`outlook.header_meetings`; read-only check on Joe's calendar: 4 items today, 1 lunch, the upcoming list unchanged).
+  - The rail goes first when the strip is tight, then the times, then the subject. `#today-line` is off the Today page.
+- `567bb88` **The work apps' own icons** (Joe, 16:20; he picked "their own icons" over drawn marks):
+  - VS Code, SQL (SSMS), Mail/Outlook, Teams and Pulse show the real app icon in the rail and at the start of their dock bar. Meeting, Pulse Feedback and Websites keep line icons.
+  - Read locally from the installed programs (never downloaded) and cached in `data/appicons`; `GET /api/appicons/<name>.png`; a Privacy & Data entry was added.
+  - **ScreenConnect:** its files carry no ScreenConnect icon (the client exe has none; the file manager's is a folder), so it's taken from the first session window that docks and kept. Until Joe docks a session, ScreenConnect keeps its line icon.
+  - Not done from the plan: icons on the per-window buttons and the empty "Dock …" states. The bar's icon already marks each dock.
+- Layout audit OK at all 8 sizes after each.
 
 ### Decisions
 - Today is iterated in the artifact until Joe likes it, then merged into the app.
