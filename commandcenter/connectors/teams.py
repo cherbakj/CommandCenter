@@ -434,7 +434,8 @@ def _alert_new(unread: list[dict]):
             title = (f"{i['who']} mentioned you" if mention else f"Teams message from {i['who']}") +                 (f" in {i['where']}" if i["where"] else "")
             alerts.raise_alert("Teams", title, i["preview"], "high" if i["urgent"] else base,
                                {"type": "teams", "url": i["link"] or "msteams:", "thread": i["thread"]},
-                               toast="mention" if mention else "new message")
+                               toast="mentioned you" if mention else "new message",
+                               toast_who=i["who"] if settings().get("toast_sender", True) else None)
         if len(new) > ALERTS_PER_CHECK:
             alerts.raise_alert("Teams", f"{len(new) - ALERTS_PER_CHECK} more new in Teams", "", base,
                                {"type": "teams", "url": "msteams:"}, toast="new messages")
