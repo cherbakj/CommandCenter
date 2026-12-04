@@ -1299,3 +1299,31 @@ button.send-btn:focus-visible { color: #001418; }
   .cc-menu-col { width: min(17rem, calc(100vw - 40px)); }
   .cc-menu-col + .cc-menu-col { border-left: 0; padding-left: .2rem; border-top: 1px solid var(--line); padding-top: .55rem; }
 }
+
+/* ---- Layout… (app.js layoutDialog; Joe's call 2026-12-04): panes, the menu's place, which tabs go in each section,
+   their order, names and Show. Tabs hidden there are out of the menu (the open one still shows). ---- */
+.nav-group button[data-tab].user-off { display: none !important; }
+#dialog.lo-dialog { width: min(54rem, 94vw); max-width: 94vw; }
+#dialog .lo-body { display: flex; flex-direction: column; gap: .75rem; }
+#dialog .lo-row { display: flex; align-items: center; gap: .4rem .8rem; flex-wrap: wrap; }
+#dialog .lo-row > .field-label { margin: 0; min-width: 4.2rem; }
+.lo-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: .6rem; overflow: hidden; }
+.lo-seg button { border: 0; border-radius: 0; background: none; box-shadow: none; padding: .32rem .8rem; font-size: .78rem; color: var(--muted); }
+.lo-seg button + button { border-left: 1px solid var(--line); }
+.lo-seg button.on { background: rgb(var(--accent-rgb) / .18); color: var(--text); font-weight: 600; }
+.lo-note { font-size: .74rem; }
+.lo-help { margin: 0; font-size: .76rem; }
+.lo-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: .8rem; }
+.lo-col { border: 1px solid var(--line); border-radius: .7rem; padding: .55rem .6rem; min-width: 0; }
+.lo-col-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
+#dialog .lo-col-head .field-label { margin: 0; white-space: nowrap; }
+.lo-col-head input { flex: 1; min-width: 0; padding: .25rem .45rem; font-size: .8rem; }
+.lo-tabs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .15rem; max-height: 22rem; overflow-y: auto; }
+.lo-tabs li { display: flex; align-items: center; gap: .25rem; padding: .15rem .3rem; border-radius: .45rem; }
+.lo-tabs li:hover { background: rgb(var(--accent-rgb) / .06); }
+.lo-tabs li.off .lo-name { color: var(--dim); text-decoration: line-through; }
+.lo-name { flex: 1; min-width: 0; font-size: .82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lo-tabs button.small { padding: .1rem .4rem; font-size: .74rem; min-width: 1.7rem; }
+.lo-show { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; color: var(--muted); margin-left: .2rem; white-space: nowrap; }
+.lo-show input { margin: 0; }
+.lo-empty { margin: .3rem 0; font-size: .76rem; }

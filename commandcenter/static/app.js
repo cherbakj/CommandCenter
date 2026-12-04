@@ -143,6 +143,7 @@ document.addEventListener("keydown", (e) => {
 
 function showDialog(...content) {
   $("#dialog").classList.remove("rp-dialog");  // the reply look (replyLook) is set again by the reply dialogs
+  $("#dialog").classList.remove("lo-dialog");  // Layout…'s width, set again by layoutDialog
   $("#dialog-body").replaceChildren(...content.flat().filter((c) => c !== null && c !== undefined && c !== false && c !== ""));
   if (!$("#dialog").open) $("#dialog").showModal();
 }
@@ -207,7 +208,21 @@ const SPLIT_MIN_WIDTH = 1600;
 // and Work | Work takes turns. The same media query as shell.css's.
 const LAPTOP_FIT = "(max-width: 2000px) and (max-height: 1120px)";
 const laptopFit = () => !SIDE && matchMedia(LAPTOP_FIT).matches;
-const splitMin = () => (SIDE ? 1100 : laptopFit() ? Infinity : SPLIT_MIN_WIDTH);
+// Panes (Layout…, Joe's call 2026-12-04): Auto (one at a time in Laptop fit, two from 1600 px), One at a time, or Side by
+// side (two from 900 px, the laptop too). localStorage cc.layout.panes; the old Split / Single key (cc.layout.mode)
+// still means One at a time when it says "single".
+const PANE_MODES = {
+  auto: ["Auto", "One at a time on a laptop-sized window, side by side on a bigger one"],
+  single: ["One at a time", "One tab fills the window; the menu switches between them"],
+  split: ["Side by side", "The two sections side by side, the laptop too (from 900 px wide)"],
+};
+const SPLIT_FORCE_MIN = 900;
+const paneMode = () => {
+  const m = store.get("cc.layout.panes");
+  if (PANE_MODES[m]) return m;
+  return store.get("cc.layout.mode") === "single" ? "single" : "auto";
+};
+const splitMin = () => (SIDE ? 1100 : paneMode() === "split" ? SPLIT_FORCE_MIN : laptopFit() ? Infinity : SPLIT_MIN_WIDTH);
 const SPLIT_DEFAULT = 0.44;
 const PANE_OF = {
   today: "comms", alerts: "comms", mail: "comms", calendar: "comms", teams: "comms", "pulse-feedback": "comms", personal: "comms", donta: "comms",
@@ -215,6 +230,25 @@ const PANE_OF = {
 };
 const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal", "donta"], work: ["vscode", "toolkit", "sql", "pulse", "websites", "screenconnect", "meeting", "voice"] };
 const TAB_ID = /^[a-z0-9_-]{1,40}$/i;
+// Layout… (Joe's call 2026-12-04: "allow user to select single or split screen, then select which tab section is on
+// each, comms and work, or two of each. make it as customizable as possible"): which section (pane) each tab is in, the
+// tabs' order, tabs hidden from the menu (Ctrl+K still opens them) and the two sections' names. Main window only (the
+// side window has its own LEFT | RIGHT placing); per viewer, localStorage cc.layout.custom.
+const DEFAULT_NAMES = { comms: "COMMS", work: "WORK" };
+const custom = (() => {
+  let c = {};
+  try { c = JSON.parse(localStorage.getItem("cc.layout.custom") || "{}") || {}; } catch { /* storage blocked or bad */ }
+  const panes = {}, names = {};
+  if (c.panes && typeof c.panes === "object") for (const [id, v] of Object.entries(c.panes)) if (TAB_ID.test(id) && (v === "comms" || v === "work")) panes[id] = v;
+  if (c.names && typeof c.names === "object") for (const k of ["comms", "work"]) if (typeof c.names[k] === "string" && c.names[k].trim()) names[k] = c.names[k].trim().slice(0, 16);
+  const list = (a) => (Array.isArray(a) ? a.filter((id) => typeof id === "string" && TAB_ID.test(id)).slice(0, 100) : []);
+  return { panes, order: list(c.order), hidden: list(c.hidden), names };
+})();
+const saveCustom = () => {
+  const empty = !Object.keys(custom.panes).length && !custom.order.length && !custom.hidden.length && !Object.keys(custom.names).length;
+  try { empty ? localStorage.removeItem("cc.layout.custom") : localStorage.setItem("cc.layout.custom", JSON.stringify(custom)); } catch { /* storage blocked */ }
+};
+const sectionName = (pane) => (!SIDE && custom.names[pane]) || DEFAULT_NAMES[pane];
 // The rail's tab icons (shell.css; Joe's call 2026-11-30, Pulse's rail): simple 24 px line drawings, built as SVG
 // elements (never markup). A tab without one gets a plain square.
 const NAV_ICONS = {
@@ -332,7 +366,7 @@ function saveLayoutTabs() {
 }
 
 // A tab's own group (where it goes back to): known ids by PANE_OF, module tabs by what they registered with.
-const homeOf = (id) => PANE_OF[id] || $(`#tab-${id}`)?.dataset.home || "work";
+const homeOf = (id) => (!SIDE && custom.panes[id]) || PANE_OF[id] || $(`#tab-${id}`)?.dataset.home || "work";
 const labelOf = (id) => navButton(id)?.dataset.label || id;
 // Every WORK tab there is, in WORK order (the moved one included, wherever it is now).
 function workTabs() {
@@ -352,28 +386,41 @@ function focusSides() {
 
 // Split / Single: not in a narrow window, nor in the focus layout (always two panes), nor in a side window pinned to
 // one group only.
-const splitToggleHidden = () => window.innerWidth < splitMin() || focusOn() || workScreenOn() || (SIDE && !(tabsIn("comms").length && tabsIn("work").length));
+const bothPanes = () => !!(tabsIn("comms").length && tabsIn("work").length);
+const splitToggleHidden = () => window.innerWidth < (SIDE ? splitMin() : SPLIT_FORCE_MIN) || focusOn() || workScreenOn() || !bothPanes();
 function wantSplit() {
-  if (SIDE && !(tabsIn("comms").length && tabsIn("work").length)) return false;  // pins in one group only: one pane
+  if (!bothPanes()) return false;  // every tab in one section (Layout…, or the side window's pins): one pane
   if (workScreenOn() && !focusOn()) return false;  // WORK full screen: one pane (Work | Work keeps its two)
-  return window.innerWidth >= splitMin() && (focusOn() || store.get("cc.layout.mode") !== "single");
+  return window.innerWidth >= splitMin() && (focusOn() || paneMode() !== "single");
 }
 
-// Moves the Work | Work layout's moved tab (section + nav button) into COMMS, and every other WORK tab back to its
-// place in WORK. (Not in the side window: placeSideTabs places its tabs.)
-function placeFocusTab() {
+// Puts every tab (section + nav button) in its section, in order (Layout…: custom.panes / custom.order, else COMMS
+// then WORK as built), with Work | Work's moved tab in the left one; hides the tabs Layout… hides (the open one still
+// shows) and names the sections. A section is only moved when it changes place, so nothing reloads for nothing (web
+// VS Code's frame reloads when its tab changes section). (Not in the side window: placeSideTabs places its tabs.)
+const DEFAULT_ORDER = [...TAB_ORDER.comms, ...TAB_ORDER.work];
+const tabOrderRank = (id) => {
+  const i = custom.order.indexOf(id);
+  if (i >= 0) return i;
+  const d = DEFAULT_ORDER.indexOf(id);
+  return 1000 + (d < 0 ? 500 : d);
+};
+const allTabIds = () => [...document.querySelectorAll("#workspace .pane-body > section.tab")].map((sec) => sec.id.slice(4)).filter((id) => navButton(id));
+function placeTabs() {
   if (SIDE) return;
   const moved = focusOn() ? layout.focus.moved : null;
-  for (const id of workTabs()) {
-    const sec = $(`#tab-${id}`), btn = navButton(id);
-    const pane = id === moved ? "comms" : "work";
+  const ids = allTabIds().sort((a, b) => tabOrderRank(a) - tabOrderRank(b));
+  for (const pane of ["comms", "work"]) {
+    const want = ids.filter((id) => (id === moved ? "comms" : homeOf(id)) === pane);
     const body = $(`#pane-${pane}-body`), nav = $(`#nav-${pane}`);
-    if (sec.parentElement !== body) body.append(sec);
-    if (btn.parentElement === nav) continue;
-    const at = TAB_ORDER.work.indexOf(id);
-    const later = at < 0 ? [] : TAB_ORDER.work.slice(at + 1);
-    const ref = pane === "work" ? [...nav.querySelectorAll("button[data-tab]")].find((b) => later.includes(b.dataset.tab)) : null;
-    ref ? nav.insertBefore(btn, ref) : nav.append(btn);
+    for (const id of want) { const sec = $(`#tab-${id}`); if (sec.parentElement !== body) body.append(sec); }
+    const have = [...nav.querySelectorAll(":scope > button[data-tab]")].map((b) => b.dataset.tab);
+    if (have.join() !== want.join()) for (const id of want) nav.append(navButton(id));
+    const label = nav.querySelector(".nav-label");
+    if (label && label.textContent !== sectionName(pane)) label.textContent = sectionName(pane);
+  }
+  for (const b of document.querySelectorAll(".nav-group button[data-tab]")) {
+    b.classList.toggle("user-off", custom.hidden.includes(b.dataset.tab) && !b.classList.contains("active"));
   }
 }
 
@@ -500,7 +547,7 @@ function flipSides() {
 // Puts the classes in line with the layout state. Returns the tabs that just became visible.
 function applyLayout() {
   if (SIDE) placeSideTabs();
-  placeFocusTab();
+  placeTabs();
   const wsOn = workScreenOn();
   if (!wsOn) ws.peek = false;
   if (wsOn && !focusOn() && !ws.peek) layout.shown = "work";
@@ -512,8 +559,8 @@ function applyLayout() {
   main.classList.toggle("ws-swap", focusOn() && !!layout.focus.swap);
   document.body.classList.toggle("split-view", layout.split);
   const nowVisible = new Set();
-  if (SIDE) {  // only the pinned tabs' buttons, and a pane with none never shows
-    document.querySelectorAll(".nav-group button[data-tab]").forEach((b) => b.classList.toggle("side-off", !tabAllowed(b.dataset.tab)));
+  {  // side window: only the pinned tabs' buttons; either window: a section with no tabs (Layout…) never shows
+    if (SIDE) document.querySelectorAll(".nav-group button[data-tab]").forEach((b) => b.classList.toggle("side-off", !tabAllowed(b.dataset.tab)));
     document.querySelectorAll(".nav-group").forEach((g) => g.classList.toggle("side-off", !tabsIn(g.dataset.pane).length));
     if (!tabsIn(layout.shown).length && tabsIn(layout.shown === "comms" ? "work" : "comms").length) layout.shown = layout.shown === "comms" ? "work" : "comms";
   }
@@ -531,6 +578,7 @@ function applyLayout() {
       if (on) nowVisible.add(id);
     }
   }
+  if (!SIDE) for (const b of document.querySelectorAll(".nav-group button[data-tab]")) b.classList.toggle("user-off", custom.hidden.includes(b.dataset.tab) && !b.classList.contains("active"));
   const fresh = [...nowVisible].filter((id) => !layout.visible.has(id));
   layout.visible = nowVisible;
   renderWorkScreenRail(wsOn);
@@ -538,7 +586,7 @@ function applyLayout() {
   toggle.hidden = splitToggleHidden();
   toggle.textContent = layout.split ? "◧ Split" : "▭ Single";
   toggle.setAttribute("aria-pressed", String(layout.split));
-  toggle.title = layout.split ? "Two panes: COMMS left, WORK right. Click for a single pane." : "One pane at a time. Click to show COMMS and WORK side by side.";
+  toggle.title = layout.split ? `Two panes: ${sectionName("comms")} left, ${sectionName("work")} right. Click for one at a time.` : `One pane at a time. Click to show ${sectionName("comms")} and ${sectionName("work")} side by side.`;
   renderFocusButton();
   if (focusOn()) {  // remembered for the next time: the two WORK tabs on show now
     const s = focusSides();
@@ -574,7 +622,7 @@ const tabBadges = (b) => [...b.querySelectorAll(".badge:not([hidden])")].map((n)
   c.removeAttribute("id");
   return c;
 });
-const navDropItems = (group) => [...group.querySelectorAll("button[data-tab]")].filter((b) => tabAllowed(b.dataset.tab)).map((b) => el("button", {
+const navDropItems = (group) => [...group.querySelectorAll("button[data-tab]")].filter((b) => tabAllowed(b.dataset.tab) && !b.classList.contains("user-off")).map((b) => el("button", {
   type: "button", role: "menuitemradio", "aria-checked": String(b.classList.contains("active")), onclick: () => openTab(b.dataset.tab),
 }, b.dataset.label || b.textContent.trim(), tabBadges(b)));
 const navDropButtons = ["comms", "work"].map((pane) => {
@@ -623,7 +671,8 @@ const railItems = (prefix = "") => Object.entries(RAIL_MODES).map(([mode, [label
 applyRails();
 if (!SIDE) {
   for (const foot of document.querySelectorAll(".rail .rail-foot")) {
-    const b = menuButton("", "Menu: left, right, center, or split (COMMS left · WORK right)", () => railItems(), "rail-layout subtle", "left");
+    const b = menuButton("", "Layout: the menu's place, panes, which tabs go where", () => [...railItems(),
+      el("button", { type: "button", role: "menuitem", onclick: () => layoutDialog() }, "▦ Customize layout…")], "rail-layout subtle", "left");
     const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
     svg.setAttribute("viewBox", "0 0 24 24");
     svg.setAttribute("class", "nav-ico");
@@ -704,7 +753,7 @@ for (const navs of document.querySelectorAll(".navs")) {  // the rail's and, wit
 }
 
 $("#layout-toggle").addEventListener("click", () => {
-  store.set("cc.layout.mode", layout.split ? "single" : "split");
+  store.set("cc.layout.panes", layout.split ? "single" : "split");
   runLoaders(applyLayout());
 });
 
@@ -3121,9 +3170,10 @@ function paletteSources() {
   // "Go to <tab>" for every tab in both nav groups (module tabs included), each landing in its own pane.
   for (const b of document.querySelectorAll(".nav-group button[data-tab]")) {
     const label = `Go to ${b.dataset.label || b.textContent.trim()}`;
-    if (!out.some((i) => i.label === label)) add("Commands", label, `${b.closest(".nav-group").dataset.pane === "work" ? "WORK" : "COMMS"} tab`, () => openTab(b.dataset.tab));
+    if (!out.some((i) => i.label === label)) add("Commands", label, `${sectionName(b.closest(".nav-group").dataset.pane)} tab`, () => openTab(b.dataset.tab));
   }
-  if (window.innerWidth >= splitMin() && !focusOn()) add("Commands", layout.split ? "Single pane" : "Split panes", "layout", () => $("#layout-toggle").click());
+  if (!splitToggleHidden()) add("Commands", layout.split ? "Single pane" : "Split panes", "layout", () => $("#layout-toggle").click());
+  if (!SIDE) add("Commands", "Layout…", "panes, which tabs go where, their order, the menu", () => layoutDialog());
   if (SIDE && layout.split) add("Commands", "Flip sides", "swap the side window's left and right", flipSides);
   if (focusReady()) {
     add("Commands", "Work | Work: pick two tabs side by side…", "any two WORK tabs", workPairDialog);
@@ -3535,6 +3585,100 @@ if (SIDE) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadSide(); });
   extraPaletteSources.push(() => { const w = workScreenItem(); return w ? [{ group: "Commands", ...w }] : []; });
 }
+// ---- Layout… (Joe's call 2026-12-04; see custom above): one dialog for everything about the main window's layout.
+// Changes apply at once (there's nothing to save); Reset puts back the defaults (Auto, COMMS | WORK as built, the
+// menu split left and right).
+function setPaneMode(mode) {
+  if (!PANE_MODES[mode]) return;
+  store.set("cc.layout.panes", mode === "auto" ? null : mode);
+  if (mode === "auto") store.set("cc.layout.mode", null);
+  runLoaders(applyLayout());
+}
+function changeCustom(fn) {
+  fn();
+  saveCustom();
+  saveLayoutTabs();
+  runLoaders(applyLayout());
+  renderLayoutDialog();
+}
+let layoutBody = null;
+function layoutDialog() {
+  if (SIDE) return;
+  layoutBody = el("div", { class: "lo-body" });
+  showDialog(el("h3", {}, "Layout"), layoutBody,
+    el("div", { class: "row" },
+      el("button", { type: "button", class: "subtle", title: "Auto panes, COMMS | WORK as built, the menu split left and right",
+        onclick: () => {
+          custom.panes = {}; custom.order = []; custom.hidden = []; custom.names = {};
+          store.set("cc.layout.panes", null); store.set("cc.layout.mode", null);
+          setRails("split");
+          changeCustom(() => {});
+        } }, "Reset to default"),
+      el("span", { class: "spacer" }),
+      el("button", { value: "done", class: "primary" }, "Done")));
+  $("#dialog").classList.add("lo-dialog");
+  renderLayoutDialog();
+}
+function renderLayoutDialog() {
+  if (!layoutBody || !layoutBody.isConnected) return;
+  const seg = (items, current, pick, label) => el("div", { class: "lo-seg", role: "radiogroup", "aria-label": label },
+    Object.entries(items).map(([k, [name, hint]]) => el("button", {
+      type: "button", role: "radio", "aria-checked": String(k === current), class: k === current ? "on" : "", title: hint,
+      onclick: () => { pick(k); renderLayoutDialog(); },
+    }, name)));
+  const mode = paneMode();
+  const now = layout.split ? "side by side" : "one at a time";
+  const ids = allTabIds().sort((a, b) => tabOrderRank(a) - tabOrderRank(b));
+  const inPane = (pane) => ids.filter((id) => homeOf(id) === pane);
+  // Moves keep the whole order explicit from then on, so a tab's place never depends on the defaults again.
+  const fixOrder = () => { custom.order = [...inPane("comms"), ...inPane("work")]; };
+  const move = (id, step) => changeCustom(() => {
+    fixOrder();
+    const pane = homeOf(id), list = inPane(pane), at = list.indexOf(id), to = at + step;
+    if (to < 0 || to >= list.length) return;
+    const a = custom.order.indexOf(id), b = custom.order.indexOf(list[to]);
+    [custom.order[a], custom.order[b]] = [custom.order[b], custom.order[a]];
+  });
+  const flip = (id) => changeCustom(() => {
+    fixOrder();
+    const to = homeOf(id) === "comms" ? "work" : "comms";
+    if (to === (PANE_OF[id] || $(`#tab-${id}`)?.dataset.home || "work")) delete custom.panes[id]; else custom.panes[id] = to;
+    custom.order = custom.order.filter((x) => x !== id);
+    const last = inPane(to).filter((x) => x !== id).pop();  // at the end of its new section
+    custom.order.splice(last ? custom.order.indexOf(last) + 1 : (to === "comms" ? 0 : custom.order.length), 0, id);
+  });
+  const hide = (id, off) => changeCustom(() => {
+    custom.hidden = custom.hidden.filter((x) => x !== id);
+    if (off) custom.hidden.push(id);
+  });
+  const column = (pane) => {
+    const other = pane === "comms" ? "work" : "comms";
+    const name = el("input", { type: "text", maxlength: "16", value: custom.names[pane] || "", placeholder: DEFAULT_NAMES[pane],
+      "aria-label": `${pane === "comms" ? "Left" : "Right"} section's name`,
+      onchange: (e) => changeCustom(() => { const v = e.target.value.trim().slice(0, 16); if (v && v !== DEFAULT_NAMES[pane]) custom.names[pane] = v; else delete custom.names[pane]; }) });
+    const list = inPane(pane);
+    return el("div", { class: "lo-col" },
+      el("div", { class: "lo-col-head" }, el("span", { class: "field-label" }, pane === "comms" ? "Left section" : "Right section"), name),
+      list.length ? el("ol", { class: "lo-tabs" }, list.map((id, i) => {
+        const off = custom.hidden.includes(id);
+        return el("li", { class: off ? "off" : "" },
+          el("span", { class: "lo-name" }, labelOf(id)),
+          el("button", { type: "button", class: "icon subtle small", title: "Up", "aria-label": `Move ${labelOf(id)} up`, disabled: i === 0, onclick: () => move(id, -1) }, "↑"),
+          el("button", { type: "button", class: "icon subtle small", title: "Down", "aria-label": `Move ${labelOf(id)} down`, disabled: i === list.length - 1, onclick: () => move(id, 1) }, "↓"),
+          el("button", { type: "button", class: "small subtle", title: `Move to ${sectionName(other)}`, "aria-label": `Move ${labelOf(id)} to ${sectionName(other)}`, onclick: () => flip(id) }, pane === "comms" ? "→" : "←"),
+          el("label", { class: "lo-show", title: off ? "Hidden from the menu (Ctrl+K still opens it)" : "In the menu" },
+            el("input", { type: "checkbox", checked: !off, onchange: (e) => hide(id, !e.target.checked) }), "Show"));
+      })) : el("p", { class: "muted lo-empty" }, "No tabs: this section's menu and pane don't show."));
+  };
+  layoutBody.replaceChildren(
+    el("div", { class: "lo-row" }, el("span", { class: "field-label" }, "Panes"), seg(PANE_MODES, mode, setPaneMode, "Panes"),
+      el("span", { class: "muted lo-note" }, mode === "auto" ? `Now: ${now} (${laptopFit() ? "laptop-sized window" : window.innerWidth >= SPLIT_MIN_WIDTH ? "wide window" : "narrow window"})`
+        : mode === "split" && !layout.split ? `Now: one at a time (${window.innerWidth < SPLIT_FORCE_MIN ? "the window is under 900 px" : "one section has no tabs"})` : "")),
+    el("div", { class: "lo-row" }, el("span", { class: "field-label" }, "Menu"), seg(RAIL_MODES, railMode(), setRails, "Menu")),
+    el("p", { class: "muted lo-help" }, "Put any tab in either section: two COMMS tabs side by side (Mail | Teams), two WORK tabs, or everything in one. ↑ ↓ set the order; untick Show to keep a tab out of the menu."),
+    el("div", { class: "lo-cols" }, column("comms"), column("work")));
+}
+
 // ---- Tools ▾ (Joe's call 2026-11-04): Snip, the side window and the switches in one menu on the right, so the header's
 // room goes to the tabs. Their own buttons stay in the page, hidden (style.css), with all their logic: the menu shows
 // each one's state and clicks it. Focus mode shows in the header only while it's on (its countdown chip).
@@ -3559,9 +3703,10 @@ function toolItems() {
   const wsItem = workScreenItem();
   return [
     col(sec("Screens and layout", [
+      SIDE ? null : item("▦", "Layout…", "Panes, which tabs go where, order, names", () => layoutDialog()),
       side && item("⧉", "Side window", "A second window on your other screen", () => side.click(), pressed(side)),
       wsItem && item("▣", "WORK full screen", ws.cur && !ws.sideShown ? "Waiting for the second screen" : "COMMS goes to the side screen", () => setWorkScreen(!ws.cur), !!ws.cur),
-      split && item("◧", "Split", "COMMS and WORK side by side", () => split.click(), pressed(split)),
+      split && item("◧", "Split", `${sectionName("comms")} and ${sectionName("work")} side by side`, () => split.click(), pressed(split)),
       focusLayout && item("⧉", "Work | Work", `${labelOf(pair.left)} | ${labelOf(pair.right)}`, () => focusLayout.click(), pressed(focusLayout)),
       focusLayout && item("⋯", "Pick two WORK tabs…", "Any two, e.g. Websites | ScreenConnect", workPairDialog),
       focusOn() && item("⇄", "Swap sides", "The two tabs change places", swapSides),
