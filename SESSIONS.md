@@ -49,6 +49,25 @@ A new Today layout built to Joe's list is in the demo artifact for him to review
 - The subject shows during screen shares, as the chip's did.
 - Check at all 8 sizes, republish the artifact, and merge only on Joe's OK.
 
+### Next, also (Joe, 16:20): "add images that represent the various work applications for the docks"
+- Give each docked or embedded work app a picture that shows which app it is, instead of the generic line icon. The apps:
+  - VS Code (`codedock`);
+  - SSMS (SQL tab);
+  - Outlook (Mail tab / side window);
+  - ScreenConnect;
+  - Teams and the Meeting tab;
+  - Pulse;
+  - Websites / Okta.
+- Where:
+  - the rail tab icons (app.js `railIcon`);
+  - each dock's bar, beside the window title;
+  - the per-window buttons in multi-window docks (VS Code projects, ScreenConnect sessions);
+  - the empty "Dock …" states.
+- Ask Joe first, in one line, between two options:
+  - **(a)** the apps' own icons, read locally from the installed, signed exes (Code.exe, Ssms.exe, OUTLOOK.EXE, ScreenConnect.WindowsClient.exe, ms-teams) and cached as PNGs under `static/`, with no network;
+  - **(b)** simple drawn marks in the Sonance look.
+- Either way, nothing is loaded from outside 127.0.0.1 (CSP `img-src`). Keep icons legible at the collapsed rail width (under 1400 px). Check at all 8 sizes, republish the artifact, merge on his OK.
+
 ### Decisions
 - Today is iterated in the artifact until Joe likes it, then merged into the app.
 - The Schedule card on Today is the hour-grid calendar, not the list.
