@@ -2,6 +2,78 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-12-03 (about 08:30-16:15)
+
+**Summary:** On main, merged and live since the 15:45 start:
+- the Mail tab is now your Outlook;
+- window zoom per screen;
+- pop-ups wait for the launch screen;
+- the docked VS Code input fix;
+- a cleaner Today;
+- WORK full screen.
+
+A new Today layout built to Joe's list is in the demo artifact for him to review. **First thing tomorrow:** move the day's timeline up into the top strip, in place of the next-meeting reminder.
+
+### Done (on main)
+- `75449fc` Pop-ups (reminders, Hoxhunt, meeting) open only after the launch screen has faded.
+- `ddac272` A docked VS Code left disabled with no dialog open gets its input back.
+- `3eb7a5a` **Mail tab = classic Outlook docked.** This was the outlook-mail branch from 11-30, landed today.
+- `9a8f3a8` Zoom the whole window, kept per screen: Ctrl +/-/0, Ctrl+wheel, Tools, Ctrl+K and Profile. Text size now goes down to 70%.
+- `aed5c17`, `5b3e46b`, `d3e7952` Cleaner Today: this landed the 11-30 today-clean branch, plus one header band and three columns, with each meeting shown once.
+- `b708665` (merge `bf3d466`) **WORK full screen:** the COMMS tabs go to the side window on the second screen and the main window shows WORK only. Turned on from Tools or Ctrl+K. Tested with a stand-in side window, **not yet in the desktop app.**
+- `0631df7`, `0259a3b`, `7406c94` The demo artifact "Sonance Console demo" (Overview and Demo tabs; find it with the artifacts tool's list, it's private to Joe), built with `tools/preview/build.py --demo`. To republish: copy `out/demo/*` into the main folder's `tools/preview/out/demo` (publishing refuses worktree paths), then publish with mode replace.
+
+### Built, not merged (worktrees next to the repo)
+- **`../CommandCenter-today2` (branch `today-cal`, commits f385026 and 6b31656, based on tools-menu).** Today laid out as Joe listed it, now in the artifact's Demo tab for review:
+  - **Header:** clock and date, "Online since 7:52 AM · 8h 4m", the workday % bar and the weather. Online since is the earlier of today's Windows sign-in (WTS LogonTime) and the first keyboard or mouse input today, kept in kv `offhours:first_active` (privacy.py entry updated).
+  - **Timeline across the top** (new `static/todaycards.js`): the workday as a rail with the meetings on it and a now marker. The next or current meeting is green more than 15 min out, amber within 15, red once started, with Join and Prep.
+  - **Four cards:** Pulse (open count and the tickets with Joe), Tasks, Teams · Unread (unread only), and Schedule (the hour grid).
+  - Needs you and the stat counters are hidden.
+  - `/api/status` gives `online_since`. Layout audit OK at all 8 sizes. PROJECT.md updated.
+- **`../CommandCenter-tools` (branch `tools-menu`, commits 1599c51 and 0bbdd82):** the Tools ▾ menu in three labelled columns (icon, name, what it does; On / Off switches; ←/→ move between columns). today-cal brings it along when merged.
+- **`../CommandCenter-splash5` (branch `splash5`, commits 36aac5a and 94f5e36):** the launch screen's sound waves crash in on the logo and pump back out, about 5 s. Waiting on "ship the launch screen".
+- **`../CommandCenter-rails` (branch `rails`, still uncommitted in its worktree):** menu placement Left / Right / Center / Split, from 11-30. Waiting on "merge".
+
+### Backup
+- Pushed to GitHub (cherbakj/CommandCenter) on 12-03 at 20:5x, through fbed875, at Joe's "push it". Nothing left over for 12-04.
+
+### Done in the evening (20:24-20:50, on `today-cal`, not merged)
+Both items Joe left for 12-04 were built that evening. The artifact (Demo tab) shows them.
+- `0acf23a` **The day's timeline is in the top strip** (Joe, 16:14: "the timeline rail should be at the top where the current reminder is for the next meeting"):
+  - The next-meeting chip, then the day as a rail beside it, on every tab: meeting blocks (past dim, lunch hatched), the part gone shaded, a red now marker, hours under it.
+  - Colours on the chip's dot and its block: green more than 15 min out, amber within 15, red once on. Join and Prep on the chip; a block opens Prep.
+  - `/api/meetings/next` now returns `day` too, in the same Outlook read (`outlook.header_meetings`; read-only check on Joe's calendar: 4 items today, 1 lunch, the upcoming list unchanged).
+  - The rail goes first when the strip is tight, then the times, then the subject. `#today-line` is off the Today page.
+- `567bb88` **The work apps' own icons** (Joe, 16:20; he picked "their own icons" over drawn marks):
+  - VS Code, SQL (SSMS), Mail/Outlook, Teams and Pulse show the real app icon in the rail and at the start of their dock bar. Meeting, Pulse Feedback and Websites keep line icons.
+  - Read locally from the installed programs (never downloaded) and cached in `data/appicons`; `GET /api/appicons/<name>.png`; a Privacy & Data entry was added.
+  - **ScreenConnect:** its files carry no ScreenConnect icon (the client exe has none; the file manager's is a folder), so it's taken from the first session window that docks and kept. Until Joe docks a session, ScreenConnect keeps its line icon.
+  - Not done from the plan: icons on the per-window buttons and the empty "Dock …" states. The bar's icon already marks each dock.
+- Layout audit OK at all 8 sizes after each.
+
+### Decisions
+- Today is iterated in the artifact until Joe likes it, then merged into the app.
+- The Schedule card on Today is the hour-grid calendar, not the list.
+- Timeline colours: green more than 15 min out, amber within 15, red at start.
+- Needs you and the counters are off the new Today, going by Joe's list. He may ask for them back.
+- **CC work may be saved to Donta again** (Joe, 12-03). This replaces the 11-24 "don't save CC work to Donta".
+
+### Waiting on a restart
+- Nothing. The live app started at 15:45, after the last commit on main (15:15). Main is clean: safe to restart.
+
+### Waiting on Joe
+- [ ] Mail tab: check it with his real Outlook (docking, ✉ / 📅, View selecting the email, Undock). It's live now and wasn't tried with real Outlook before.
+- [ ] Try WORK full screen with the second screen (Tools ▾).
+- [ ] Review the Today redesign in the artifact's Demo tab. Open questions:
+  - Should Needs you or the counters come back?
+  - Tasks: Asana only, or Asana + To Do?
+  - Weather by actual location? That needs the Windows location service, not built yet.
+- [ ] Say "merge" for tools-menu, rails and splash5 ("ship the launch screen"), or what to change.
+- [ ] Still open from 11-30: a Teams meeting in the Meeting tab with the C920e; Donta tab sign-in and Approvals.
+
+### Known issues
+- "Online since" reads 3:44 PM today on Joe's PC: Windows reports that sign-in time (the PC signed in again then). From tomorrow the first-input record covers a sign-in that started earlier.
+
 ## 2026-11-30 to 2026-12-01 (on and off, ended 23:00)
 
 **Summary:** Teams stays Available because CC now keeps the Teams app running, and the new Sonance Console logo is everywhere, including the taskbar and shortcuts. Three more pieces are built and tested in worktrees but **not merged**, waiting on Joe's OK: a cleaner Today tab, four menu placements (Left / Right / Center / Split), and Outlook docked as the Mail tab.
