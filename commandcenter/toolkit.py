@@ -30,6 +30,7 @@ import json
 import logging
 import os
 import re
+import socket
 from datetime import date, datetime, time as dtime
 from decimal import Decimal
 
@@ -272,8 +273,36 @@ def _connect(db_key: str, password: str | None = None):
     return conn
 
 
+# Plain words when the server can't be reached at all (Joe's call 2026-12-04: the Toolkit said only "getaddrinfo
+# failed" with the VPN down). Both the certificate check (sqlcert, a plain socket) and the ODBC driver can hit these.
+NAME_NOT_FOUND = re.compile(r"getaddrinfo failed|11001|No such host is known|could not resolve", re.I)
+UNREACHABLE = re.compile(r"Login timeout expired|connection attempt failed|timed out|1006[01]|actively refused|"
+                         r"Could not open a connection|not found or was not accessible", re.I)
+
+
+def _server_host() -> str:
+    try:
+        return re.split(r"[\,]", str(settings().get("server") or ""))[0] or "the SQL server"
+    except Exception:
+        return "the SQL server"
+
+
+def _network_hint(e: Exception) -> str | None:
+    raw = " ".join(str(a) for a in getattr(e, "args", ()) if isinstance(a, (str, int))) or str(e)
+    if isinstance(e, socket.gaierror) or NAME_NOT_FOUND.search(raw):
+        return (f"Can't find {_server_host()}: this PC can't look up the SQL server's name, which happens off the "
+                "company network. Connect to the VPN (or the office network), then try again")
+    if isinstance(e, (TimeoutError, ConnectionRefusedError)) or UNREACHABLE.search(raw):
+        return (f"Can't reach {_server_host()}: the connection timed out or was refused. Check that the VPN is "
+                "connected, then try again")
+    return None
+
+
 def _clean_error(e: Exception) -> str:
     """One readable line, with any password scrubbed out (pyodbc messages never include it, but be sure)."""
+    hint = _network_hint(e)
+    if hint:
+        return hint
     msg = str(e.args[1] if len(getattr(e, "args", ())) > 1 and isinstance(e.args[1], str) else e)
     for secret in _secret_for_scrub:
         if secret:

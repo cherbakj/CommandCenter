@@ -143,7 +143,7 @@
     },
   };
 
-  CC.registerTab({ id: "pulse", label: "Pulse", render, onShow, pane: "work" });
+  CC.registerTab({ id: "pulse", label: "Pulse", render, onShow, pane: "comms" });
   if (section && CC.nativeStage) {
     nativeStage = CC.nativeStage({ view: "pulse", section, hole, available: () => !!st.available, site: () => st.site });
   }

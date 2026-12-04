@@ -226,9 +226,11 @@ const splitMin = () => (SIDE ? 1100 : paneMode() === "split" ? SPLIT_FORCE_MIN :
 const SPLIT_DEFAULT = 0.44;
 const PANE_OF = {
   today: "comms", alerts: "comms", mail: "comms", calendar: "comms", teams: "comms", "pulse-feedback": "comms", personal: "comms", donta: "comms",
-  vscode: "work", toolkit: "work", sql: "work", pulse: "work", websites: "work", screenconnect: "work", meeting: "work", voice: "work",
+  vscode: "work", toolkit: "work", sql: "work", pulse: "comms", websites: "work", screenconnect: "work", meeting: "work", voice: "work",
 };
-const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal", "donta"], work: ["vscode", "toolkit", "sql", "pulse", "websites", "screenconnect", "meeting", "voice"] };
+// Pulse (the site) is in COMMS, after Pulse Feedback (Joe's call 2026-12-04: "why is pulse website not on the comms
+// side"); Layout… moves any tab.
+const TAB_ORDER = { comms: ["today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "pulse", "personal", "donta"], work: ["vscode", "toolkit", "sql", "websites", "screenconnect", "meeting", "voice"] };
 const TAB_ID = /^[a-z0-9_-]{1,40}$/i;
 // Layout… (Joe's call 2026-12-04: "allow user to select single or split screen, then select which tab section is on
 // each, comms and work, or two of each. make it as customizable as possible"): which section (pane) each tab is in, the
@@ -317,7 +319,7 @@ const pickTab = (v, d) => (v === "projects" ? "vscode" : typeof v === "string" &
 // mode): with VS Code picked for the left, the other tab moves and the panes swap places on screen (`swap`, CSS
 // order only). ⇄ Swap sides does the same for any pair. It needs two panes; in a narrow window it falls back to one
 // pane at a time, the moved tab under COMMS. Stored in localStorage cc.layout.focus {on, prev, moved, swap}.
-const FOCUS_LEFT = "pulse", FOCUS_RIGHT = "vscode", PINNED_TAB = "vscode";
+const FOCUS_LEFT = "websites", FOCUS_RIGHT = "vscode", PINNED_TAB = "vscode";  // Pulse is in COMMS since 2026-12-04
 const FOCUS_SPLIT_DEFAULT = 0.5;
 
 const layout = (() => {
@@ -706,7 +708,7 @@ function navDrops() {
 function renderWorkScreenRail(on) {
   document.body.classList.toggle("work-screen", on);
   for (const b of document.querySelectorAll(".nav-group button[data-tab]")) {
-    b.classList.toggle("ws-away", on && homeOf(b.dataset.tab) === "comms" && !b.classList.contains("active"));
+    b.classList.toggle("ws-away", on && homeOf(b.dataset.tab) === "comms" && WS_SIDE_TABS.includes(b.dataset.tab === "mail" ? "outlook" : b.dataset.tab) && !b.classList.contains("active"));
   }
   let link = $("#ws-comms");
   if (!on) { if (link) link.hidden = true; return; }
@@ -3196,7 +3198,7 @@ function paletteSources() {
       for (const id of here ? workTabs().filter((t) => t !== here) : []) {
         add("Commands", `Side by side: ${labelOf(id)} | ${labelOf(here)}`, "Work | Work", () => setFocusLayout(true, { left: id, right: here }));
       }
-      if (workTabs().includes(FOCUS_LEFT) && workTabs().includes(FOCUS_RIGHT)) add("Commands", "Focus layout: Pulse + VS Code", "Work | Work: Pulse left, VS Code right", () => setFocusLayout(true, { left: FOCUS_LEFT, right: FOCUS_RIGHT }));
+      if (workTabs().includes(FOCUS_LEFT) && workTabs().includes(FOCUS_RIGHT)) add("Commands", `Focus layout: ${labelOf(FOCUS_LEFT)} + ${labelOf(FOCUS_RIGHT)}`, `Work | Work: ${labelOf(FOCUS_LEFT)} left, ${labelOf(FOCUS_RIGHT)} right`, () => setFocusLayout(true, { left: FOCUS_LEFT, right: FOCUS_RIGHT }));
     }
   }
   for (const p of proj.list) add("Projects", `Work on: ${p.name}`, p.path, () => { setActiveProject(p.path); openTab("vscode"); });
