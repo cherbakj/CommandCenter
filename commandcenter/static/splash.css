@@ -16,8 +16,9 @@
     radial-gradient(130% 100% at 50% 0%, #17202a 0%, #11171d 60%, #0d1216 100%);
 }
 
-/* Sound waves crashing in on the mark and going back out (splash.js): one canvas over the glow, under the card, and one
-   over the card for the waves where they meet the mark and the spray (splash.js keeps it off the title and checks). */
+/* Ocean waves of sound crashing in on the mark and going back out (splash.js): one canvas over the glow, under the card
+   (the sea's body), and one over the card for the surface, the curls and the spray (splash.js keeps it off the title
+   and checks). */
 .sp-field { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .sp-surf { z-index: 2; }
 .sp-mark { transform-origin: 50% 51.5%; }  /* thumps about the ring's centre (32,33 of 64), like a speaker cone */
