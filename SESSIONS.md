@@ -34,6 +34,9 @@ A new Today layout built to Joe's list is in the demo artifact for him to review
 - **`../CommandCenter-splash5` (branch `splash5`, commits 36aac5a and 94f5e36):** the launch screen's sound waves crash in on the logo and pump back out, about 5 s. Waiting on "ship the launch screen".
 - **`../CommandCenter-rails` (branch `rails`, still uncommitted in its worktree):** menu placement Left / Right / Center / Split, from 11-30. Waiting on "merge".
 
+### First thing: push the backup
+- `git push origin main`: this log (823f32d) didn't reach GitHub on 12-03 because the permission check blocked the push. Joe: "try push tomorrow". Check `git ls-remote origin main` matches `git rev-parse HEAD`.
+
 ### Next (Joe, 16:14): "the timeline rail should be at the top where the current reminder is for the next meeting"
 - Move the timeline out of Today's body into the **top strip**, replacing the next-meeting chip (`nextmeeting.js`, `#next-meeting`). That puts it on every tab, coloured as now: green more than 15 min out, amber within 15, red when started. Keep Join and the click to Prep.
 - It needs a compact form for the slim strip:
