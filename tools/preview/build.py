@@ -147,13 +147,19 @@ def main() -> int:
 
 
 def demo_folder(page: str):
-    """--demo also writes out/demo/, the files of the "Sonance Console demo" artifact: index.html (two tabs: the
-    Overview report from demo_index.html, and the Demo), demo.html (this preview) and today.jpg (the Today tab at
-    1440x900, shot in headless Edge, for the Overview)."""
+    """--demo also writes out/demo/, the files of the "Sonance Console demo" artifact: index.html (three tabs: the
+    Overview report from demo_index.html, the Launch screen and the Demo), demo.html (this preview), launch.html (the
+    launch screen) and today.jpg (the Today tab at 1440x900, shot in headless Edge, for the Overview)."""
     folder = HERE / "out" / "demo"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text((HERE / "demo_index.html").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
     (folder / "demo.html").write_text(page, encoding="utf-8", newline="\n")
+    # The launch screen (Joe's call 2026-12-04: "update the artifact to have this inside to view"): the app's own
+    # splash.css / splash.js inlined into demo_launch.html, which answers its sync checks with sample data.
+    launch = (HERE / "demo_launch.html").read_text(encoding="utf-8")
+    launch = launch.replace("/*SPLASH_CSS*/", (STATIC / "splash.css").read_text(encoding="utf-8"))
+    launch = launch.replace("/*SPLASH_JS*/", (STATIC / "splash.js").read_text(encoding="utf-8").replace("</script", "<\\/script"))
+    (folder / "launch.html").write_text(launch, encoding="utf-8", newline="\n")
     from io import BytesIO
 
     from PIL import Image
@@ -167,7 +173,7 @@ def demo_folder(page: str):
         png = tab.screenshot()
         browser.close()
     Image.open(BytesIO(png)).convert("RGB").save(folder / "today.jpg", quality=86, optimize=True, progressive=True)
-    print(f"wrote {folder} (index.html, demo.html, today.jpg)")
+    print(f"wrote {folder} (index.html, demo.html, launch.html, today.jpg)")
 
 
 if __name__ == "__main__":

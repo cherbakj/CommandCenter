@@ -12,7 +12,9 @@
    IDEA: Sonance's own product sheet, kept short (Joe's call: "simplify"): one picture, six capabilities, safety.
    PICTURE: the real Today screen (today.jpg, sample data).
    COLOUR and TYPE: Sonance charcoal with Sonance Blue and Foundation green; Montserrat, tabular figures.
-   LAYOUT: a sticky brand bar with two tabs (Overview | Demo); the Demo tab is the app itself in a frame. */
+   LAYOUT: a sticky brand bar with three tabs (Overview | Launch screen | Demo); the Launch screen tab plays the app's own
+   launch animation (launch.html, built from splash.js / splash.css) afresh each time it's opened; the Demo tab is the
+   app itself in a frame. */
 :root{color-scheme:light dark;
   --bg:light-dark(#ffffff,#1a1f24);--panel:light-dark(#f3f5f6,#242a31);--panel2:light-dark(#e8ecee,#2d343c);
   --ink:light-dark(#1a1f24,#eef1f3);--muted:light-dark(#56616b,#9aa5ad);--line:light-dark(#d9dfe3,#3a434c);
@@ -55,8 +57,8 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
 .alt{background:var(--panel)}
 .alt .card{background:var(--bg)}
 .foot{font-size:13px;color:var(--muted);padding-bottom:40px}
-#demo-view{height:calc(100dvh - 58px)}
-#demo-view iframe{display:block;width:100%;height:100%;border:0;background:#1a1f24}
+#demo-view,#launch-view{height:calc(100dvh - 58px)}
+#demo-view iframe,#launch-view iframe{display:block;width:100%;height:100%;border:0;background:#1a1f24}
 .loading{position:absolute;inset:58px 0 0;display:grid;place-items:center;color:#9aa5ad;background:#1a1f24;font-size:15px}
 @media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.note{display:none}}
 @media(max-width:600px){.brand b{font-size:15px}.tabs button{padding:0 14px}.grid,.safe{grid-template-columns:minmax(0,1fr)}}
@@ -71,6 +73,7 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
   </div>
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" id="tab-overview" aria-controls="overview-view" aria-selected="true">Overview</button>
+    <button type="button" role="tab" id="tab-launch" aria-controls="launch-view" aria-selected="false">Launch screen</button>
     <button type="button" role="tab" id="tab-demo" aria-controls="demo-view" aria-selected="false">Demo</button>
   </div>
   <span class="note">Sample data only</span>
@@ -82,6 +85,7 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
       <h1>One window for the whole workday</h1>
       <p class="lede">Sonance Console is a desktop app built in-house. It brings Outlook, Teams, Pulse, Asana, SQL Server and the development tools into one screen and shows what needs attention first.</p>
       <button type="button" class="btn solid" data-go="today">Open the demo</button>
+      <button type="button" class="btn" data-view="launch">See the launch screen</button>
     </div>
     <div>
       <button type="button" class="shot" data-go="today" aria-label="Open the Today tab in the demo"><img src="today.jpg" alt="The Today tab: a header with the time, weather and counts, then follow-ups, tasks, Teams messages and the day's calendar in columns" width="1440" height="900"></button>
@@ -114,12 +118,16 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
   <footer class="band foot"><div class="wrap">The demo uses invented people and data. Nothing in it connects to a real system, and nothing you do in it is sent or saved.</div></footer>
 </main>
 
+<section id="launch-view" class="view" role="tabpanel" aria-labelledby="tab-launch" hidden></section>
 <section id="demo-view" class="view" role="tabpanel" aria-labelledby="tab-demo" hidden></section>
 
 <script>
 {
-  const tabs = { overview: document.getElementById("tab-overview"), demo: document.getElementById("tab-demo") };
-  const views = { overview: document.getElementById("overview-view"), demo: document.getElementById("demo-view") };
+  const tabs = { overview: document.getElementById("tab-overview"), launch: document.getElementById("tab-launch"),
+                 demo: document.getElementById("tab-demo") };
+  const views = { overview: document.getElementById("overview-view"), launch: document.getElementById("launch-view"),
+                  demo: document.getElementById("demo-view") };
+  const order = Object.keys(tabs);
   let frame = null, ready = false, pending = null;
 
   function loadDemo() {
@@ -137,6 +145,12 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
     });
     views.demo.append(frame, wait);
   }
+  function playLaunch() {   // a fresh frame each time, so the animation plays from the start
+    const launch = document.createElement("iframe");
+    launch.title = "Sonance Console launch screen";
+    launch.src = "launch.html";
+    views.launch.replaceChildren(launch);
+  }
   function send(tab) {
     try { frame.contentWindow.postMessage({ openTab: tab }, "*"); } catch { /* the demo opens on Today */ }
   }
@@ -148,6 +162,7 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
       tabs[k].tabIndex = k === name ? 0 : -1;
     }
     if (name === "demo") loadDemo();
+    if (name === "launch") playLaunch(); else views.launch.replaceChildren();
     if (push && location.hash !== "#" + name) history.replaceState(null, "", "#" + name);
     if (name === "overview") window.scrollTo(0, 0);
   }
@@ -156,13 +171,14 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
     if (ready) send(tab); else pending = tab;
   }
 
-  tabs.overview.addEventListener("click", () => show("overview"));
-  tabs.demo.addEventListener("click", () => show("demo"));
+  for (const k of order) tabs[k].addEventListener("click", () => show(k));
   document.querySelector(".tabs").addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const next = tabs.overview.getAttribute("aria-selected") === "true" ? "demo" : "overview";
+    const at = order.findIndex((k) => tabs[k].getAttribute("aria-selected") === "true");
+    const next = order[(at + (e.key === "ArrowRight" ? 1 : order.length - 1)) % order.length];
     show(next); tabs[next].focus(); e.preventDefault();
   });
+  for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => show(b.dataset.view));
   for (const b of document.querySelectorAll("[data-go]")) b.addEventListener("click", () => openIn(b.dataset.go));
   window.addEventListener("hashchange", () => show(location.hash.slice(1), false));
   show(location.hash.slice(1) || "overview", false);

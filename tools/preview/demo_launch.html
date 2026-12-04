@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonance Console launch screen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400..800&display=swap">
+<style>
+/* The launch screen in the demo artifact (tools/preview/demo_launch.html; build.py --demo inlines the app's own
+   splash.css and splash.js where the markers are). The sync checks answer from the sample below, never a real system. */
+html,body{height:100%;margin:0}
+body{background:#1a1f24;color:#eef1f3;font:15px/1.5 "Montserrat","Segoe UI",system-ui,sans-serif;display:grid;place-items:center}
+.after{display:grid;justify-items:center;gap:14px;text-align:center;padding:24px}
+.after p{margin:0;color:#9aa5ad;max-width:46ch}
+.after button{font:600 14px "Montserrat",sans-serif;color:#fff;background:#00a3e1;border:0;border-radius:999px;padding:0 22px;min-height:44px;cursor:pointer}
+.after button:focus-visible{outline:3px solid #00b2a9;outline-offset:2px}
+/*SPLASH_CSS*/
+</style>
+<script>
+// Sample answers for the launch screen's sync checks (no network): Outlook takes a moment to come up, as after a start.
+{
+  const t0 = Date.now();
+  const answers = {
+    "/api/status": () => ({ outlook: { ok: Date.now() - t0 > 2200 }, teams: { ok: true }, asana: true }),
+    "/api/meetings": () => ({ meetings: [] }),
+    "/api/pulse/status": () => ({ configured: true }),
+    "/api/toolkit/settings": () => ({ configured: true, password_saved: true }),
+  };
+  window.fetch = (url) => {
+    const path = String(url).split("?")[0];
+    const answer = answers[path];
+    return new Promise((resolve) => setTimeout(() => resolve(answer
+      ? new Response(JSON.stringify(answer()), { headers: { "Content-Type": "application/json" } })
+      : new Response("{}", { status: 404 })), 250 + Math.random() * 500));
+  };
+}
+</script>
+<script>/*SPLASH_JS*/</script>
+</head>
+<body>
+<div class="after">
+  <p>Sonance Console plays this each time it starts, while it checks that Outlook, Teams, Pulse and the other systems are online. About 5 seconds; a click or Esc skips it.</p>
+  <button type="button" id="again">Play it again</button>
+</div>
+<script>document.getElementById("again").addEventListener("click", () => location.reload());</script>
+</body>
+</html>
