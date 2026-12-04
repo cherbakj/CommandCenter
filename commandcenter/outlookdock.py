@@ -101,6 +101,7 @@ class OutlookDock(NativeOverlay):
     HOSTS = ("main", "side")
     INTERVAL_MS = 500
     WATCH_S = 3
+    STUCK_DISABLED_S = 3.0  # docked Outlook left disabled this long with no dialog open gets its input back
     # tests swap these for a stand-in window (never Joe's Outlook)
     is_ours = staticmethod(is_our_outlook)
     processes = staticmethod(outlook_processes)
@@ -129,6 +130,7 @@ class OutlookDock(NativeOverlay):
         self.declined = 0         # the window Joe undocked: not docked again by itself
         self._verified = 0        # the Outlook pid whose file's signature was checked
         self._watcher = None
+        self._disabled_since = 0.0
 
     # ---- from the server thread ----------------------------------------------------------
     def status(self) -> dict:
@@ -450,6 +452,7 @@ class OutlookDock(NativeOverlay):
             self.saved, self.hwnd, self.pid = saved, hwnd, pid
             self._placed, self._rgn_key, self._shown = None, None, False
             self.last, self.redock, self.note, self.hung = None, False, None, False
+            self._disabled_since = 0.0
         log.info("Outlook dock: docked Outlook (pid %s)", pid)
         entry = {"hwnd": hwnd, "pid": pid, "saved": saved}
         self._record(entry)  # docked again at the next start
@@ -520,6 +523,33 @@ class OutlookDock(NativeOverlay):
         if not user32.SetWindowRgn(ctypes.c_void_p(self.hwnd), rgn, True):  # the window owns it once set
             gdi.DeleteObject(rgn)
 
+    def _unstick(self, hwnd: int, pid: int, now: float | None = None) -> bool:
+        """Outlook disables its main window while one of its dialogs is open and enables it again when the dialog
+        closes. Seen 2026-12-04 (as with docked VS Code on 12-03, codedock.CodeDock._unstick): the docked Outlook stayed
+        disabled with no dialog anywhere (only hidden ones: the reminders list, send / receive progress), so it took no
+        clicks. Docked Outlook disabled for STUCK_DISABLED_S while Outlook shows no dialog (no enabled pop-up, no
+        visible owned window, no visible dialog box) gets its input back. While a real dialog is up nothing changes.
+        True if it did."""
+        user32 = ctypes.windll.user32
+        if user32.IsWindowEnabled(ctypes.c_void_p(hwnd)):
+            self._disabled_since = 0.0
+            return False
+        now = time.monotonic() if now is None else now
+        if not self._disabled_since:
+            self._disabled_since = now
+            return False
+        if now - self._disabled_since < self.STUCK_DISABLED_S:
+            return False
+        if win32gui.GetWindow(hwnd, win32con.GW_ENABLEDPOPUP):
+            return False
+        for h in _windows_of(pid):
+            if h != hwnd and (win32gui.GetWindow(h, win32con.GW_OWNER) or win32gui.GetClassName(h) == "#32770"):
+                return False  # a dialog of Outlook's is up: it's disabled on purpose
+        user32.EnableWindow(ctypes.c_void_p(hwnd), True)
+        self._disabled_since = 0.0
+        log.info("Outlook dock: docked Outlook was left disabled with no dialog open; input is back on (pid %s)", pid)
+        return True
+
     def _start_timer(self):
         if self._timer is None:
             import System.Windows.Forms as WinForms
@@ -542,6 +572,8 @@ class OutlookDock(NativeOverlay):
                 self._timer.Stop()
                 return
             self.hung = bool(ctypes.windll.user32.IsHungAppWindow(self.hwnd))
+            if not self.hung:
+                self._unstick(self.hwnd, self.pid)
             if not self.hung and (win32gui.IsIconic(self.hwnd) or ctypes.windll.user32.IsZoomed(self.hwnd)):
                 win32gui.ShowWindow(self.hwnd, win32con.SW_SHOWNOACTIVATE)  # Win+Up / Win+Down on it: back over the tab
                 self._placed = None
