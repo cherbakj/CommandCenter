@@ -14,7 +14,7 @@
   const st = { available: null, v: {}, error: null };
   let poll, nativeStage;
 
-  const bar = el("div", { class: "tv-bar" });
+  const bar = el("div", { class: "tv-bar", "data-app": "teams" });
   const hole = el("div", { class: "tv-hole" }, el("div", { class: "tv-wait" }, "TEAMS"));
   const stage = el("div", { class: "tv-stage" }, hole);
   web.append(bar, stage);

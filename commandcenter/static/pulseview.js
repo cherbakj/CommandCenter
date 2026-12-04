@@ -31,7 +31,7 @@
   function render(sec) {
     section = sec;
     section.classList.add("fill");
-    bar = el("div", { class: "pv-bar" });
+    bar = el("div", { class: "pv-bar", "data-app": "pulse" });
     hole = el("div", { class: "pv-hole" }, el("div", { class: "pv-wait" }, "PULSE"));
     stage = el("div", { class: "pv-stage" }, hole);
     section.append(bar, stage);

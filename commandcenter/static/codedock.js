@@ -20,7 +20,7 @@
     const UNSAFE_TEXT = "Other accounts on this PC can modify this folder — Claude hooks/settings there could run code as you. Open it anyway?";
     const st = { available: null, s: {}, projects: [], busy: false, unsafeOk: new Set() };
     let poll, nativeStage, built = false;
-    const bar = el("div", { class: "cd-bar" });
+    const bar = el("div", { class: "cd-bar", "data-app": "vscode" });
     const msg = el("div", { class: "cd-msg" });
     const hole = el("div", { class: "cd-hole" }, msg);
     const panel = el("div", { class: "panel cd-panel", hidden: true }, bar, el("div", { class: "cd-stage" }, hole));

@@ -638,6 +638,9 @@ class ScreenConnectDock(NativeOverlay):
         log.info("ScreenConnect dock: docked a session window (pid %s%s; %d docked)", pid, ", new session" if auto else "", n)
         self._persist()   # docked again at the next start
         self._guard_sync()
+        # ScreenConnect's icon for the tab and its bar (appicons.py): its files carry none, its session windows do.
+        from . import appicons
+        threading.Thread(target=appicons.from_window, args=("screenconnect", hwnd), daemon=True, name="sc-icon").start()
         self._hook_form(form)
         self._start_timer()
         self._apply()

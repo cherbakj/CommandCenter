@@ -18,7 +18,7 @@
   let poll, nativeStage;
   try { localStorage.removeItem("cc.sql.view"); } catch { /* the old SSMS | CC queries choice; storage blocked */ }
 
-  const bar = el("div", { class: "ss-bar" });
+  const bar = el("div", { class: "ss-bar", "data-app": "ssms" });
   const msg = el("div", { class: "ss-msg" });
   const hole = el("div", { class: "ss-hole" }, msg);
   const stage = el("div", { class: "ss-stage" }, hole);

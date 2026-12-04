@@ -251,6 +251,23 @@ function railIcon(btn) {
   btn.prepend(svg);
   if (!btn.title && btn.dataset.label) btn.title = btn.dataset.label;
 }
+// The work apps' own icons (appicons.py; Joe's call 2026-12-03, "their own icons"): each is loaded once, and only if it
+// loads does CSS (shell.css "app icons") put it in place of the rail's line icon and at the start of its dock bar
+// ([data-app]). One not there yet (ScreenConnect's comes from its first docked session) is tried again every 10 min.
+const APP_ICONS = ["vscode", "ssms", "outlook", "screenconnect", "teams", "pulse"];
+function loadAppIcons() {
+  const root = document.documentElement;
+  for (const name of APP_ICONS) {
+    if (root.classList.contains(`has-app-${name}`)) continue;
+    const url = window.CC_APPICONS?.[name] || `/api/appicons/${name}.png`;
+    const img = new Image();
+    img.onload = () => { root.style.setProperty(`--app-${name}`, `url("${url}")`); root.classList.add(`has-app-${name}`); };
+    img.src = url;
+  }
+}
+loadAppIcons();
+setInterval(loadAppIcons, 600000);
+
 // "projects" was the terminal Claude tab; Claude now lives in the VS Code tab.
 const pickTab = (v, d) => (v === "projects" ? "vscode" : typeof v === "string" && TAB_ID.test(v) ? v : d);
 

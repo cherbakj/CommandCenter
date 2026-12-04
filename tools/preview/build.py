@@ -7,6 +7,7 @@ in front of the app's scripts. Output: tools/preview/out/preview.html (git-ignor
 Run:  C:\\Sonance\\internal\\CommandCenter\\.venv\\Scripts\\python.exe build.py   (from any directory)
 """
 import base64
+import json
 import re
 import sys
 from pathlib import Path
@@ -58,6 +59,25 @@ def safe_style(css: str) -> str:
     return css.replace("</style", "<\\/style")
 
 
+def app_icons() -> str:
+    """The work apps' icons, read from the programs on this PC (appicons.py), as data URIs for the preview's rail and
+    dock bars (window.CC_APPICONS). Any that can't be read are left out: the page keeps its line icon."""
+    sys.path.insert(0, str(HERE.parent.parent))
+    try:
+        from commandcenter import appicons
+    except Exception:
+        return ""
+    found = {}
+    for name in appicons.NAMES:
+        try:
+            data = appicons.png(name)
+        except Exception:
+            data = None
+        if data:
+            found[name] = "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+    return f"window.CC_APPICONS = {json.dumps(found)};\n" if found else ""
+
+
 def main() -> int:
     index = read("index.html")
     head = index.split("<body>", 1)[0]
@@ -99,6 +119,7 @@ def main() -> int:
     css = "\n".join(f"/* ---- {n} ---- */\n{read(n)}" for n in styles)
     css = scrub(css) + "\n/* ---- preview.css ---- */\n" + (HERE / "preview.css").read_text(encoding="utf-8")
     mock = (HERE / "mock.js").read_text(encoding="utf-8")
+    mock = app_icons() + mock
     js = "\n".join(f"<script>/* ---- {n} ---- */\n{safe_script(scrub(read(n)))}\n</script>" for n in scripts)
 
     page = f"""<title>Sonance Console</title>

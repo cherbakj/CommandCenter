@@ -149,7 +149,7 @@
     id: "screenconnect", label: "ScreenConnect", pane: "work", onShow,
     render(sec) {
       section = sec;
-      bar = el("div", { class: "ss-bar sc-bar" });
+      bar = el("div", { class: "ss-bar sc-bar", "data-app": "screenconnect" });
       msg = el("div", { class: "ss-msg" });
       hole = el("div", { class: "ss-hole" }, msg);
       section.classList.add("fill");

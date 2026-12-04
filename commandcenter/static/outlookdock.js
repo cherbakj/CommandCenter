@@ -94,7 +94,7 @@
       id: "outlook", label: "Outlook", pane: "comms", onShow: startPoll,
       render(sec) {
         section = sec;
-        bar = el("div", { class: "ss-bar" });
+        bar = el("div", { class: "ss-bar", "data-app": "outlook" });
         msg = el("div", { class: "ss-hole" });
         hole = msg;
         section.classList.add("fill");
@@ -109,7 +109,7 @@
   // ---- main window: the Mail tab ----
   section = document.getElementById("tab-mail");
   if (!section) return;
-  bar = el("div", { class: "ss-bar ol-part" });
+  bar = el("div", { class: "ss-bar ol-part", "data-app": "outlook" });
   msg = el("div", { class: "ss-hole" });
   hole = msg;
   section.prepend(bar, el("div", { class: "ss-stage ol-part" }, hole));

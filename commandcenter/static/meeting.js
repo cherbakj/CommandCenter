@@ -24,7 +24,7 @@
   function render(sec) {
     section = sec;
     section.classList.add("fill");
-    bar = el("div", { class: "pv-bar mt-bar" });
+    bar = el("div", { class: "pv-bar mt-bar", "data-app": "teams" });
     idle = el("div", { class: "mt-idle" });
     hole = el("div", { class: "pv-hole mt-hole" }, idle);
     stage = el("div", { class: "pv-stage" }, hole);

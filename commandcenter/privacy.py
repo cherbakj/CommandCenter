@@ -391,6 +391,14 @@ def inventory() -> list[dict]:
             dpapi, _days(r.get("offhours_days")), connected=oh["enabled"],
             state=(f"On · {oh_days or 0} day(s) logged" if oh["enabled"] else "Off (offhours.enabled)") + " · visible in Privacy mode (work data)")
 
+    icons_dir = config.DATA_DIR / "appicons"
+    icons_n = len(list(icons_dir.glob("*.png"))) if icons_dir.is_dir() else 0
+    add("appicons", "App icons", "Work",
+        "The icons of VS Code, SSMS, Outlook, Teams and ScreenConnect, read from the programs on this PC (and Pulse's from "
+        "its repo), for the menu and the dock bars. Nothing is downloaded.",
+        f"{icons_n} picture(s) in data/appicons: program icons only, nothing about you.", "None needed (no personal data)",
+        "Replaced when a program updates; delete the folder to read them again", connected=None, state=f"{icons_n} icon(s)")
+
     seen_n, vault_n = _table_count("seen"), _table_count("vault_records")
     add("metadata", "Unencrypted metadata", "Work",
         "Kept in clear so the app can sort, prune and look things up without decrypting everything.",

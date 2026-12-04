@@ -106,3 +106,27 @@ body > header .header-right { margin-left: auto; }
 main#workspace { padding-right: calc(var(--rail-gap) - .35rem); }
 main.ws-single .pane-body { padding-left: .35rem; }
 main.ws-split .pane-comms .pane-body { padding-left: .35rem; }
+
+/* ---- app icons (app.js loadAppIcons, appicons.py): the work apps' own icons, in the rail in place of the line icon and
+   at the start of each dock bar ([data-app]); only once the icon has loaded (:root.has-app-<name>) ---- */
+.rail button .nav-ico { background-position: center; background-size: contain; background-repeat: no-repeat; }
+[data-app]::before { content: none; }
+:root.has-app-vscode .rail button[data-tab="vscode"] .nav-ico { background-image: var(--app-vscode); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-vscode .rail button[data-tab="vscode"] .nav-ico > path { display: none; }
+:root.has-app-vscode [data-app="vscode"]::before { content: ""; background-image: var(--app-vscode); }
+:root.has-app-ssms .rail button[data-tab="sql"] .nav-ico { background-image: var(--app-ssms); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-ssms .rail button[data-tab="sql"] .nav-ico > path { display: none; }
+:root.has-app-ssms [data-app="ssms"]::before { content: ""; background-image: var(--app-ssms); }
+:root.has-app-outlook .rail button[data-tab="mail"] .nav-ico, :root.has-app-outlook .rail button[data-tab="outlook"] .nav-ico { background-image: var(--app-outlook); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-outlook .rail button[data-tab="mail"] .nav-ico > path, :root.has-app-outlook .rail button[data-tab="outlook"] .nav-ico > path { display: none; }
+:root.has-app-outlook [data-app="outlook"]::before { content: ""; background-image: var(--app-outlook); }
+:root.has-app-screenconnect .rail button[data-tab="screenconnect"] .nav-ico { background-image: var(--app-screenconnect); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-screenconnect .rail button[data-tab="screenconnect"] .nav-ico > path { display: none; }
+:root.has-app-screenconnect [data-app="screenconnect"]::before { content: ""; background-image: var(--app-screenconnect); }
+:root.has-app-teams .rail button[data-tab="teams"] .nav-ico { background-image: var(--app-teams); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-teams .rail button[data-tab="teams"] .nav-ico > path { display: none; }
+:root.has-app-teams [data-app="teams"]::before { content: ""; background-image: var(--app-teams); }
+:root.has-app-pulse .rail button[data-tab="pulse"] .nav-ico { background-image: var(--app-pulse); opacity: 1; width: 1.1rem; height: 1.1rem; }
+:root.has-app-pulse .rail button[data-tab="pulse"] .nav-ico > path { display: none; }
+:root.has-app-pulse [data-app="pulse"]::before { content: ""; background-image: var(--app-pulse); }
+:root[class*="has-app-"] [data-app]::before { display: block; flex: none; align-self: center; width: 1.15rem; height: 1.15rem; margin: 0 .15rem 0 .1rem; background-position: center; background-size: contain; background-repeat: no-repeat; }
