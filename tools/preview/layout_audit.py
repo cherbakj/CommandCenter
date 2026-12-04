@@ -98,9 +98,10 @@ def run(args) -> int:
         browser = p.chromium.launch(channel="msedge", headless=True)
         for size in args.sizes.split(","):
             w, h, dpr = SIZES[size]
-            for split in args.splits.split(","):
+            for rails, split in [(r, s) for r in args.rails.split(",") for s in args.splits.split(",")]:
                 ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=dpr)
-                ctx.add_init_script(f"localStorage.setItem('cc.layout.split', '{split}'); localStorage.setItem('cc-splash-off', '1')")
+                ctx.add_init_script(f"localStorage.setItem('cc.layout.split', '{split}'); localStorage.setItem('cc-splash-off', '1');"
+                                    f"localStorage.setItem('cc.layout.rails', '{rails}')")
                 page = ctx.new_page()
                 errors = []
                 page.on("pageerror", lambda e: errors.append(str(e)[:200]))
@@ -116,7 +117,7 @@ def run(args) -> int:
                 for tab in tabs:
                     page.evaluate("(t) => document.querySelector(`.nav-group button[data-tab='${t}']`)?.click()", tab)
                     page.wait_for_timeout(700)
-                    page.screenshot(path=str(SHOTS / f"{size}-{split}-{tab}.png"))
+                    page.screenshot(path=str(SHOTS / f"{size}-{rails}-{split}-{tab}.png"))
                     issues = page.evaluate(AUDIT)
                     if issues:
                         problems[tab] = issues
@@ -124,7 +125,7 @@ def run(args) -> int:
                     problems["errors"] = errors
                 n = sum(len(v) for v in problems.values())
                 found += n
-                print(f"{size} split {split}: {'OK' if not n else f'{n} problem(s)'}")
+                print(f"{size} menus {rails} split {split}: {'OK' if not n else f'{n} problem(s)'}")
                 for tab, issues in problems.items():
                     for i in issues:
                         print(f"   {tab}: {json.dumps(i, ensure_ascii=False) if isinstance(i, dict) else i}")
@@ -139,6 +140,7 @@ if __name__ == "__main__":
     ap.add_argument("--sizes", default=",".join(SIZES), help=f"comma list of {', '.join(SIZES)}")
     ap.add_argument("--tabs", default="", help="comma list of tab ids (default: every tab)")
     ap.add_argument("--splits", default="0.44,0.62", help="COMMS share of the width (splitter positions)")
+    ap.add_argument("--rails", default="split,left,right,center", help="where the menu is: split (COMMS left, WORK right), left, right, center")
     ap.add_argument("--scale", type=float, default=0.85, help="Profile text size (Joe: 0.85)")
     ap.add_argument("--no-compact", action="store_true", help="normal density (Joe: compact)")
     ap.add_argument("--no-build", action="store_true", help="use out/preview.html as it is")

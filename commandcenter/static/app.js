@@ -542,6 +542,59 @@ const navDropButtons = ["comms", "work"].map((pane) => {
   return { pane, group, btn };
 });
 document.querySelectorAll(".nav-group button[data-tab]").forEach(railIcon);
+
+// ---- Where the menu goes (Joe's calls 2026-12-01: "split the menu left and right, left being comms and right being
+// work, but give ability to combine them on either the left or right", then "Left, Right, Center, Split left and
+// Right"): Left or Right, one rail (COMMS over WORK) at that edge; Center, that rail down the middle between the COMMS
+// and WORK panes (it's a column of the split workspace, beside the splitter; with one pane on show it's on the left);
+// Split (the default), COMMS in the rail on the left and WORK in a second rail on the right. The ⇆ button at the foot
+// of a rail, Tools ▾ and Ctrl+K pick it; kept per viewer (localStorage cc.layout.rails). The side window keeps one
+// rail on the left. #nav-work and #rail themselves move (not copies), so the buttons keep their listeners and badges.
+const RAIL_MODES = {
+  left: ["Left", "COMMS over WORK in one menu at the left edge"],
+  right: ["Right", "COMMS over WORK in one menu at the right edge"],
+  center: ["Center", "COMMS over WORK in one menu between the two panes (with one pane on show: at the left edge)"],
+  split: ["Split: COMMS left · WORK right", "COMMS in a menu at the left edge, WORK in one at the right edge"],
+};
+const railMode = () => { const m = store.get("cc.layout.rails"); return SIDE ? "left" : RAIL_MODES[m] ? m : "split"; };
+function applyRails() {
+  const mode = railMode();
+  const shown = mode === "center" ? (layout.split ? "center" : "left") : mode;  // Center needs two panes
+  const split = shown === "split";
+  const home = split ? $("#rail-2 .navs") : $("#rail .navs");
+  if ($("#nav-work").parentElement !== home) home.append($("#nav-work"));
+  $("#rail-2").hidden = !split;
+  const rail = $("#rail");
+  if (shown === "center") { if (rail.parentElement !== $("#workspace")) $("#splitter").after(rail); }
+  else if (rail.parentElement !== document.body) $("body > header").before(rail);
+  document.documentElement.dataset.rails = shown;
+}
+document.addEventListener("cc:layout", () => { if (railMode() === "center") applyRails(); });  // one pane or two
+function setRails(mode) {
+  if (!RAIL_MODES[mode] || SIDE) return;
+  store.set("cc.layout.rails", mode === "split" ? null : mode);
+  applyRails();
+  window.dispatchEvent(new Event("resize"));  // the panes changed width: the split, the splitter and native views follow
+}
+const railItems = (prefix = "") => Object.entries(RAIL_MODES).map(([mode, [label, hint]]) => el("button", {
+  type: "button", role: "menuitemradio", "aria-checked": String(mode === railMode()), title: hint, onclick: () => setRails(mode) }, prefix + label));
+applyRails();
+if (!SIDE) {
+  for (const foot of document.querySelectorAll(".rail .rail-foot")) {
+    const b = menuButton("", "Menu: left, right, center, or split (COMMS left · WORK right)", () => railItems(), "rail-layout subtle", "left");
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("class", "nav-ico");
+    svg.setAttribute("aria-hidden", "true");
+    for (const d of ["M3 4.5h18v15H3z", "M8.5 4.5v15", "M15.5 4.5v15"]) {
+      const path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d);
+      svg.append(path);
+    }
+    b.append(svg);
+    foot.append(b);
+  }
+}
 function navDrops() {
   for (const { pane, group, btn } of navDropButtons) {
     const on = group.querySelector("button[data-tab].active");
@@ -573,10 +626,12 @@ function openTab(name) {
   runLoaders(new Set([name, ...fresh]));  // the clicked tab always reloads, as before
 }
 
-document.querySelector(".navs").addEventListener("click", (e) => {
-  const b = e.target.closest("button[data-tab]");
-  if (b) openTab(b.dataset.tab);
-});
+for (const navs of document.querySelectorAll(".navs")) {  // the rail's and, with the menus split, the right one's
+  navs.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-tab]");
+    if (b) openTab(b.dataset.tab);
+  });
+}
 
 $("#layout-toggle").addEventListener("click", () => {
   store.set("cc.layout.mode", layout.split ? "single" : "split");
@@ -650,8 +705,9 @@ function splitBounds() {
   const w = main.clientWidth;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   const sw = $("#splitter").offsetWidth || 8;
+  const rail = document.documentElement.dataset.rails === "center" ? $("#rail").offsetWidth : 0;  // the menu between the panes
   const minL = Math.min(28 * rem, w * 0.4), minR = Math.min(34 * rem, w * 0.45);
-  return { w, sw, minL, maxL: Math.max(minL, w - sw - minR) };
+  return { w, sw, minL, maxL: Math.max(minL, w - sw - rail - minR) };
 }
 
 function applySplit() {
@@ -3328,6 +3384,7 @@ function toolItems() {
     plain("✂ Snip in 3 seconds", () => CC.snip?.(3), "Time to open a menu first"),
     side && toggle(side, "⧉ Side window (second screen)"),
     split && toggle(split, "◧ Split: COMMS | WORK side by side"),
+    ...(SIDE ? [] : railItems("▥ Menu: ")),
     focusLayout && toggle(focusLayout, focusOn() ? `⧉ Work | Work: ${labelOf(focusSides().left)} | ${labelOf(focusSides().right)}` : `⧉ Work | Work: ${labelOf(layout.pair.left)} | ${labelOf(layout.pair.right)}`),
     focusLayout && plain("⧉ Pick two WORK tabs side by side…", workPairDialog, "Any two WORK tabs, e.g. Websites | ScreenConnect"),
     focusOn() && plain("⇄ Swap sides", swapSides, "The two tabs change places"),
@@ -3352,6 +3409,8 @@ loadTeamsCalls();
 document.addEventListener("visibilitychange", () => { if (!document.hidden) loadTeamsCalls(); });
 extraPaletteSources.push(() => teamsCalls.available ? [{ group: "Commands", label: `Join meetings in CC: turn ${teamsCalls.on ? "off" : "on"}`,
   hint: teamsCalls.on ? "now on: meetings open in the Meeting tab" : "now off: meetings open in the Teams app", run: () => setTeamsCalls(!teamsCalls.on) }] : []);
+extraPaletteSources.push(() => SIDE ? [] : Object.entries(RAIL_MODES).filter(([mode]) => mode !== railMode())
+  .map(([mode, [label, hint]]) => ({ group: "Commands", label: `Menu: ${label}`, hint, run: () => setRails(mode) })));
 loadSide().then((info) => { if (!SIDE && info?.available && info.open && !info.shown) setSideOpen(true); });
 
 window.CC = {

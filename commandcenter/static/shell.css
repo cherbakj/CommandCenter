@@ -7,14 +7,23 @@
    flowing in the body's column exactly as before (no grid on <body>: modules append toasts and menus there).
    🔑 The tabs are the same buttons as before (app.js moves, counts and marks them), only laid out down the rail;
    app.js adds each one's icon and wraps its words in .nav-text (railIcons). Under 1400 px wide, or in a narrow side
-   window, the rail keeps only the icons (the label shows on hover, the counts sit on the icon). */
+   window, the rail keeps only the icons (the label shows on hover, the counts sit on the icon).
+   🔑 Left and right (Joe's call 2026-12-01): <html data-rails> (app.js applyRails) says where the menus are: "split"
+   (COMMS in the rail on the left, WORK in .rail-2 on the right), "left" or "right" (both in the one rail, on that
+   side). The body is padded on the side(s) with a rail (--rail-l / --rail-r); toasts keep clear of a right rail.
+   "center" (Joe's call 2026-12-01): the rail is a column of the split workspace (app.js moves #rail into main, after
+   the splitter), not fixed: COMMS pane | splitter | menu | WORK pane; with one pane on show app.js says "left". */
 :root {
   --rail-w: 13.6rem;
   --rail-gap: .65rem;
 }
 @media (max-width: 1399px) { :root { --rail-w: 3.7rem; } }
 
-body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
+:root { --rail-l: calc(var(--rail-w) + var(--rail-gap)); --rail-r: 0px; }
+:root[data-rails="split"] { --rail-r: calc(var(--rail-w) + var(--rail-gap)); }
+:root[data-rails="right"] { --rail-l: 0px; --rail-r: calc(var(--rail-w) + var(--rail-gap)); }
+:root[data-rails="center"] { --rail-l: 0px; --rail-r: 0px; }
+body { padding-left: var(--rail-l); padding-right: var(--rail-r); }
 
 /* ---- the rail ---- */
 .rail {
@@ -22,6 +31,12 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
   display: flex; flex-direction: column; min-height: 0; overflow: hidden;
   background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow);
 }
+.rail[hidden] { display: none; }
+:root[data-rails="right"] #rail, .rail-2 { left: auto; right: var(--rail-gap); }
+/* The right rail has no brand: its WORK heading lines up with COMMS's under the brand on the left. */
+:root .rail-2 .navs { padding-top: 3.55rem; }
+.rail-2 .rail-foot { justify-content: flex-end; }
+#toast, #undo-toast { right: calc(var(--rail-r) + 1.5rem); }
 .rail-brand { display: flex; align-items: center; gap: .7rem; padding: .95rem .85rem .7rem; flex: none; min-width: 0; }
 .rail-mark { width: 2rem; height: auto; flex: none; color: var(--accent); }
 .rail-brand-text { display: flex; flex-direction: column; gap: .05rem; min-width: 0; }
@@ -71,6 +86,13 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
 .rail-me-name { font: 600 .76rem/1.2 var(--font-ui); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rail-me-role { font: 500 .64rem/1.2 var(--font-ui); color: var(--dim); white-space: nowrap; }
 .rail-me-name:empty { display: none; }
+/* ⇆ Menus (app.js): where COMMS and WORK sit. */
+:root .rail .rail-layout {
+  margin-left: auto; flex: none; display: grid; place-items: center; width: 1.9rem; height: 1.9rem; padding: 0;
+  color: var(--dim); background: transparent; border: 1px solid transparent; border-radius: .5rem; box-shadow: none;
+}
+:root .rail .rail-layout:hover, :root .rail .rail-layout[aria-expanded="true"] { color: var(--text); background: var(--pl-glass-hover); }
+:root .rail .rail-layout .nav-ico { opacity: 1; }
 
 /* Icons only (under 1400 px, or a narrow side window): the label on hover (title), counts on the icon. */
 @media (max-width: 1399px) {
@@ -80,7 +102,9 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
   :root .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
   :root .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
   :root .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
-  .rail-foot { justify-content: center; padding: .7rem 0 .8rem; }
+  .rail-foot { justify-content: center; flex-direction: column; gap: .4rem; padding: .6rem 0 .7rem; }
+  :root .rail .rail-layout { margin: 0; }
+  :root .rail-2 .navs { padding-top: 3.45rem; }
 }
 
 /* ---- the top strip: Pulse's pinned page header (.ph), slim ---- */
@@ -91,7 +115,20 @@ body { padding-left: calc(var(--rail-w) + var(--rail-gap)); }
 }
 :root[data-skin] body > header::after { display: none; }
 body > header #next-meeting { margin-right: auto; }
+:root[data-skin][data-rails="split"] body > header { margin-right: 0; }
+:root[data-skin][data-rails="right"] body > header { margin-right: 0; margin-left: var(--rail-gap); }
+:root[data-skin][data-rails="center"] body > header { margin-left: var(--rail-gap); }
 body > header .header-right { margin-left: auto; }
 main#workspace { padding-right: calc(var(--rail-gap) - .35rem); }
 main.ws-single .pane-body { padding-left: .35rem; }
 main.ws-split .pane-comms .pane-body { padding-left: .35rem; }
+/* A rail on the right: the workspace meets it as it meets the left one. */
+:root:is([data-rails="split"], [data-rails="right"]) main#workspace { padding-right: 0; }
+:root:is([data-rails="split"], [data-rails="right"]) main.ws-single .pane-body,
+:root:is([data-rails="split"], [data-rails="right"]) main.ws-split .pane-work .pane-body { padding-right: .35rem; }
+:root[data-rails="right"] main#workspace { padding-left: calc(var(--rail-gap) - .35rem); }
+/* Center: the menu between the panes, as tall as they are */
+:root[data-rails="center"] main#workspace { padding-left: calc(var(--rail-gap) - .35rem); }
+:root[data-rails="center"] main.ws-split { grid-template-columns: minmax(0, var(--left, 44%)) var(--splitter-w) var(--rail-w) minmax(0, 1fr); }
+:root[data-rails="center"] #rail { position: relative; inset: auto; width: auto; z-index: auto; margin: 1rem 0 var(--rail-gap); }
+:root[data-rails="center"] main.ws-split.ws-swap #rail { order: 2; }  /* Work | Work swapped: still after the splitter */
