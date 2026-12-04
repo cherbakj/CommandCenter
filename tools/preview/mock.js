@@ -553,7 +553,7 @@
       case "/donta/compare": return json(dontaCompare(q.get("part")));
       case "/status": return json({ outlook: { ok: true, checked: at(0) }, websites: Object.fromEntries(monitors().filter((m) => m.enabled).map((m) => [m.name, m.state])),
         teams: teamsState(), focus, ui: { accent: profile.accent, workday: ["08:00", "17:00"], capture_hotkey: "Ctrl+Alt+Space" }, desktop: false, config_path: "config.yaml",
-        health: { state: "ok", issues: 0, names: [] } });
+        health: { state: "ok", issues: 0, names: [] }, online_since: (() => { const d = new Date(); d.setHours(7, 52, 0, 0); return d.toISOString(); })() });
       case "/health": return json({ state: "ok", issues: 0, names: [], checked: at(0), checks: [
         { id: "outlook", name: "Outlook", state: "ok", text: "Read just now." },
         { id: "teams", name: "Teams reader", state: "ok", text: "Read 1 min ago." },

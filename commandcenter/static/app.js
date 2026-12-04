@@ -1795,6 +1795,21 @@ function tickClock() {
   const fmt = (h) => new Date(2000, 0, 1, Math.floor(h), Math.round((h % 1) * 60)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   $("#xp-label").textContent = `Workday ${fmt(WORKDAY.start)} – ${fmt(WORKDAY.end)}`;
   $("#xp-fill").style.width = `${pct}%`;
+  renderOnline(now);
+}
+// "Online since 7:52 AM · 6h 12m" (Today): from this Windows session's sign-in (/api/status online_since).
+let onlineSince = null;
+function renderOnline(now = new Date()) {
+  const line = $("#online-line");
+  if (!line) return;
+  const since = onlineSince ? new Date(onlineSince) : null;
+  line.hidden = !since || Number.isNaN(+since) || since > now;
+  if (line.hidden) return;
+  const mins = Math.floor((now - since) / 60000);
+  const span = mins >= 24 * 60 ? `${Math.floor(mins / 1440)}d ${Math.floor((mins % 1440) / 60)}h` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+  line.replaceChildren(el("span", { class: "dim" }, "Online since "), since.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }),
+    el("span", { class: "dim" }, " · "), span);
+  line.title = `Signed in to Windows ${since.toLocaleString()}`;
 }
 
 // Saturday and Sunday have no workday: no progress, no free slots.
@@ -2303,8 +2318,14 @@ async function completeTask(task) {
 // tag, who (★ for an important sender), the subject, how long ago, and its main action; Snooze, Dismiss and the second
 // action appear on hover or keyboard focus, and the rest (Teams chat, Mark urgent, Mute, module actions such as Mark
 // important and Spam) are in its ⋯ menu.
-const FU_COLLAPSED = "cc.today.fu.collapsed";
-const fuCollapsed = (() => { try { return new Set(JSON.parse(store.get(FU_COLLAPSED) || "[]")); } catch { return new Set(); } })();
+// Awaiting their reply, Flagged and Important senders start folded (Joe's call 2026-12-03: Today "looks too cluttered"):
+// what needs you first is open; the folded ones show their heading and count. A new key, so they start folded for
+// everyone; the old one (cc.today.fu.collapsed) is cleared.
+const FU_COLLAPSED = "cc.today.fu.folded";
+const fuCollapsed = (() => {
+  store.set("cc.today.fu.collapsed", null);
+  try { const v = store.get(FU_COLLAPSED); return new Set(v === null ? ["awaiting", "flagged", "vip"] : JSON.parse(v)); } catch { return new Set(); }
+})();
 
 // "44m", "3h", "2d" since a time (the full date and time is the tooltip).
 function ago(iso) {
@@ -2721,14 +2742,16 @@ window.addEventListener("blur", () => closeMenu());  // a click in a native view
 
 // The Follow-ups lists (urgent people, important senders, snoozed, muted) sit behind one "Manage" menu so the
 // Needs you card's head stays one row; each item clicks its button in #fu-manage, which keeps its own label and handler.
-$("#today-refresh").before(menuButton("Manage ▾", "Manage follow-up lists",
-  () => [...$("#fu-manage").querySelectorAll("button")].map((b) =>
-    el("button", { type: "button", title: b.title, onclick: () => b.click() }, b.textContent)), "small subtle"));
+// (Today, 2026-12-03: Rescan is in the same ⋯ menu, so the card's head is its label, Triage and ⋯.)
+$("#today-refresh").before(menuButton("⋯", "Manage follow-ups: lists and rescan",
+  () => [...[...$("#fu-manage").querySelectorAll("button")].map((b) =>
+    el("button", { type: "button", title: b.title, onclick: () => b.click() }, b.textContent)),
+  el("button", { type: "button", title: "Read the follow-ups again", onclick: () => $("#today-refresh").click() }, "↻ Rescan")], "icon subtle t-more"));
 
 // ---- Today's cards: Needs you / Schedule / Tasks ------------------------------------------------------------
 // All show at once (they were tabs until 2026-10-28; the old remembered tab, cc.today.tab, is cleared). A stat tile
 // or CC.todayTab(name) brings a card into view.
-const TODAY_CARDS = { agenda: "#today-sched", tasks: "#today-tasks", follow: "#today-needs" };
+const TODAY_CARDS = { agenda: "#today-day", tasks: "#today-tasks", follow: "#today-needs" };
 store.set("cc.today.tab", null);
 
 function showTodayCard(name) {
@@ -2759,6 +2782,9 @@ function updateTodayCounts(d) {
 
 $("#new-task").addEventListener("click", () => newTaskDialog());
 $("#asana-btn").addEventListener("click", asanaDialog);
+$("#new-task").before(menuButton("⋯", "More: tasks", () => [
+  el("button", { type: "button", onclick: () => $("#asana-btn").click() }, `Asana: ${$("#asana-btn").textContent.replace(/^Asana\s*/, "") || "set up"}…`),
+  el("button", { type: "button", onclick: () => newTaskDialog() }, "+ New task")], "icon subtle t-more"));
 $("#muted-btn").addEventListener("click", mutedDialog);
 setInterval(tickClock, 1000);
 setInterval(() => { if ($("#tab-today").classList.contains("active")) loaders.today(); }, 120000);
@@ -2952,12 +2978,13 @@ async function loadTodayTeams() {
     return;
   }
   if (seq !== todayTeamsSeq) return;
-  const recent = (Array.isArray(t.recent) ? t.recent : []).slice(0, TODAY_TEAMS_MAX);
+  // Today shows only what's unread (Joe's call 2026-12-03: "unread DMs from Teams"); the Teams tab keeps the rest.
+  const recent = (Array.isArray(t.recent) ? t.recent : []).filter((r) => r.unread).slice(0, TODAY_TEAMS_MAX);
   const unread = (t.recent || []).filter((r) => r.unread).length;
   $("#today-teams-count").textContent = unread;
   $("#today-teams-count").hidden = !unread;
   $("#today-teams-count").title = `${unread} unread`;
-  const empty = !t.set_up ? "Not connected: log in on the Teams tab." : !t.read_at ? "Shows up after the next Teams check." : "No DMs or mentions in the last 3 days.";
+  const empty = !t.set_up ? "Not connected: log in on the Teams tab." : !t.read_at ? "Shows up after the next Teams check." : "Nothing unread in Teams.";
   fill($("#today-teams-list"), recent.map((r) => teamsRecentRow(r, true)), empty);
   $("#today-teams-list").querySelectorAll("li.teams-row").forEach((li, i) => {
     const link = teamsLink(recent[i]?.link);
@@ -3183,6 +3210,7 @@ async function refresh() {
     document.title = unread ? `(${unread}) Sonance Console` : "Sonance Console";
     applyUi(st.ui);
     renderFocus(st.focus);
+    if (st.online_since !== onlineSince) { onlineSince = st.online_since || null; renderOnline(); }
     const sites = Object.values(st.websites).filter(Boolean);
     const sitesOk = sites.every((s) => s.ok);
     const dot = (state) => el("span", { class: `dot ${state === undefined ? "" : state ? "ok" : "bad"}` });
@@ -3518,6 +3546,7 @@ window.CC = {
   get projects() { return proj.list.slice(); },
   setActiveProject,
   get split() { return layout.split; },
+  menuButton,  // a button that opens a menu: menuButton(label, name, () => [buttons], cls, align)
   paneOf,
   // pane: "comms" | "work". Defaults: known ids by PANE_OF, everything else goes to WORK.
   registerTab({ id, label, render, onShow, before, pane }) {

@@ -197,10 +197,13 @@
     grid = el("div", { class: "dc-grid", role: "group" });
     scroller = el("div", { class: "dc-scroll", tabindex: "0", "aria-label": "Today's schedule" }, grid);
     panel.replaceChildren(
-      el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Today's calendar"), dateChip, el("span", { class: "spacer" }),
-        el("button", { type: "button", class: "small subtle", title: "What you did on the last workday, ready for stand-up", onclick: () => CC.recapDialog?.() }, "Yesterday"),
-        el("button", { type: "button", class: "small subtle", title: "The next 10 days", onclick: () => CC.openTab("calendar") }, "Calendar"),
-        CC.scheduleDialog && el("button", { type: "button", class: "small primary", title: "Block time on your Outlook calendar", onclick: () => CC.scheduleDialog(null) }, "＋", el("span", { class: "t-word" }, " Block time"))),
+      // Schedule (Joe's call 2026-12-03: the hour grid is Today's schedule at every width): + blocks time, ⋯ has
+      // Yesterday and the 10-day calendar.
+      el("div", { class: "panel-head" }, el("span", { class: "panel-label" }, "Schedule"), dateChip, el("span", { class: "spacer" }),
+        CC.scheduleDialog && el("button", { type: "button", class: "small primary", title: "Block time on your Outlook calendar", onclick: () => CC.scheduleDialog(null) }, "＋", el("span", { class: "t-word" }, " Block time")),
+        CC.menuButton ? CC.menuButton("⋯", "More: schedule", () => [
+          el("button", { type: "button", title: "What you did on the last workday, ready for stand-up", onclick: () => CC.recapDialog?.() }, "Yesterday's recap"),
+          el("button", { type: "button", title: "The next 10 days", onclick: () => CC.openTab("calendar") }, "Open the 10-day calendar")], "icon subtle t-more") : null),
       note, allDay, scroller);
     render();
     load(true);

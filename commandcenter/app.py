@@ -253,7 +253,43 @@ async def status():
         "folder_security": {k: v for k, v in (await asyncio.to_thread(security.folder_security)).items()
                             if k in ("ok", "unsafe", "fix")},
         "health": await _health_summary(),
+        "online_since": _online_since(),
     }
+
+
+_ONLINE = {}
+
+
+def _online_since() -> str | None:
+    """When this Windows session signed in: the start time of the desktop shell (Explorer) that owns the shell
+    window, so a Console restart doesn't reset it (Today's "Online" line). Cached per shell pid; None if unknown."""
+    import ctypes
+    from ctypes import wintypes
+    try:
+        user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(user32.GetShellWindow(), ctypes.byref(pid))
+        if not pid.value:
+            return None
+        if pid.value in _ONLINE:
+            return _ONLINE[pid.value]
+        h = kernel32.OpenProcess(0x1000, False, pid.value)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return None
+        try:
+            ft = [wintypes.FILETIME() for _ in range(4)]
+            if not kernel32.GetProcessTimes(h, *[ctypes.byref(f) for f in ft]):
+                return None
+        finally:
+            kernel32.CloseHandle(h)
+        ticks = (ft[0].dwHighDateTime << 32) | ft[0].dwLowDateTime
+        from datetime import datetime, timedelta, timezone
+        when = datetime(1601, 1, 1, tzinfo=timezone.utc) + timedelta(microseconds=ticks // 10)
+        _ONLINE.clear()
+        _ONLINE[pid.value] = when.astimezone().isoformat(timespec="seconds")
+        return _ONLINE[pid.value]
+    except Exception:
+        return None
 
 
 def _capture_hotkey() -> str:

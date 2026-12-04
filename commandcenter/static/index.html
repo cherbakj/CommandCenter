@@ -75,6 +75,7 @@
                 <div class="panel-label">Today</div>
                 <div id="clock" class="clock">--:--</div>
                 <div id="date-line" class="date-line"></div>
+                <div id="online-line" class="online-line" hidden></div>
                 <div class="xp">
                   <div class="xp-head"><span id="xp-label">Workday</span><span id="xp-pct">0%</span></div>
                   <div class="xp-bar"><div id="xp-fill"></div></div>
@@ -89,6 +90,10 @@
           </div>
           <div class="a-stats" id="stats"></div>
         </div>
+        <!-- the day as a line (todaycards.js): meetings on it, a now marker, the next meeting green / amber / red as it nears -->
+        <div class="panel a-line" id="today-line" role="region" aria-label="Today's timeline"></div>
+        <!-- Pulse: open tickets and the ones with you (todaycards.js) -->
+        <div class="panel t-card a-pulse" id="today-pulse" role="region" aria-label="Pulse tickets"></div>
         <!-- The day at a glance: every card shows at once (no tabs); how many columns and how much detail each row
              shows follow the pane's size (style.css "today layout"). -->
         <!-- Two columns on a wider pane (style.css "today layout"): Needs you over Teams, Schedule over Tasks; the
@@ -115,13 +120,15 @@
           <!-- Recent Teams DMs and mentions from the background read; a row opens that chat in the Teams tab (app.js "teams") -->
           <div class="panel t-card a-teams" id="today-teams" role="region" aria-labelledby="today-teams-label">
             <div class="t-head">
-              <span class="panel-label" id="today-teams-label">TEAMS · RECENT DMS</span><span id="today-teams-count" class="chip" hidden></span>
+              <span class="panel-label" id="today-teams-label">TEAMS · UNREAD</span><span id="today-teams-count" class="chip" hidden></span>
               <span class="t-tools"><button id="today-teams-all" type="button" class="small subtle">Teams ›</button></span>
             </div>
             <div class="t-body"><ul id="today-teams-list" class="list fu-rows"></ul></div>
           </div>
         </div>
         <div class="t-col t-col-b">
+          <!-- Schedule: the day as an hour grid (daycal.js; Joe's call 2026-12-03: the grid, not the list, at every width) -->
+          <div class="panel t-card a-day" id="today-day" role="region" aria-label="Today's schedule"></div>
           <!-- Schedule: meetings and the open time between them (drop a task on a slot to block time) -->
           <div class="panel t-card a-sched" id="today-sched" role="region" aria-labelledby="t-sched-label">
             <div class="t-head">
@@ -148,8 +155,6 @@
             </div>
           </div>
         </div>
-        <!-- today's calendar: a time grid of the day (daycal.js); only on a wide pane, where it has its own column -->
-        <div class="panel t-card a-day" id="today-day" role="region" aria-label="Today's calendar"></div>
       </div>
     </section>
     <!-- ALERTS -->
@@ -284,6 +289,7 @@
   <script src="/static/websites.js"></script>
   <script src="/static/planner.js"></script>
   <script src="/static/daycal.js"></script>
+  <script src="/static/todaycards.js"></script>
   <script src="/static/profile.js"></script>
   <script src="/static/daily.js"></script>
   <script src="/static/triage.js"></script>
