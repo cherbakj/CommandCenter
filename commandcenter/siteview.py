@@ -13,7 +13,8 @@ Isolation, the same for every site view:
     else, and every new-window request, opens in the default browser; mail / Teams / Okta Verify links go to
     Windows; other schemes are dropped. Only after a click (IsUserInitiated), at most 3 per 10 s. The one exception
     is Okta FastPass, which the Okta page launches from script after its own button;
-  * downloads only of export / document / image types, into the Windows Downloads folder; save-page-as and screen
+  * downloads of document / picture / video / audio / archive types, any size, into the Windows Downloads folder
+    (never programs, scripts or macro files: NEVER_DOWNLOAD); save-page-as and screen
     capture refused; permission requests (camera, microphone, location, notifications, clipboard read...) denied,
     except several downloads in a row;
   * nothing from the site reaches Command Center except the host, path and title shown in the tab's bar.
@@ -35,9 +36,31 @@ from .overlay import NativeOverlay
 
 log = logging.getLogger(__name__)
 
-# Downloads go to the Windows Downloads folder, and only these types (exports, documents, images). Not legacy .xls
-# (macro-capable; Pulse exports .xlsx / .csv, and an .xls file can still be opened in the browser).
-DOWNLOAD_TYPES = {".csv", ".xlsx", ".pdf", ".docx", ".pptx", ".txt", ".json", ".png", ".jpg", ".jpeg", ".gif", ".webp"}
+# Downloads go to the Windows Downloads folder, and only these types, of any size (Joe's call 2026-12-04: videos, audio
+# and bigger files such as .zip; his Teams view had refused .webm, .zip, .sql and .md). Never programs, scripts,
+# installers, shortcuts, disk images (they hide what's inside from Windows' "downloaded from the internet" mark) or
+# macro-capable Office files (.xls .doc .ppt .xlsm ...): NEVER_DOWNLOAD wins over the list and the config, and such a
+# file can still be got through Open in browser (Edge, with SmartScreen).
+DOWNLOAD_TYPES = {
+    # documents and exports
+    ".csv", ".xlsx", ".pdf", ".docx", ".pptx", ".txt", ".json", ".rtf", ".md", ".log", ".xml", ".yaml", ".yml",
+    ".sql", ".vsdx", ".msg", ".eml", ".ics", ".odt", ".ods", ".odp",
+    # pictures
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff", ".heic", ".heif",
+    # video
+    ".mp4", ".m4v", ".mov", ".webm", ".avi", ".mkv", ".wmv", ".mpg", ".mpeg",
+    # audio
+    ".mp3", ".m4a", ".wav", ".aac", ".flac", ".ogg", ".opus", ".wma",
+    # archives
+    ".zip", ".7z", ".rar", ".gz", ".tgz", ".tar",
+}
+NEVER_DOWNLOAD = {
+    ".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".appinstaller", ".com", ".scr", ".pif", ".cpl",
+    ".dll", ".sys", ".ocx", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse", ".wsf", ".wsh",
+    ".hta", ".html", ".htm", ".mht", ".mhtml", ".svg", ".lnk", ".url", ".reg", ".jar", ".application", ".settingcontent-ms",
+    ".iso", ".img", ".vhd", ".vhdx", ".xls", ".xlsm", ".xlsb", ".xlam", ".xltm", ".doc", ".docm", ".dotm", ".ppt",
+    ".pptm", ".potm", ".ppsm", ".one", ".chm", ".library-ms", ".search-ms", ".py", ".pyw",
+}
 OKTA_HOSTS = ("sonance.okta.com",)  # Sonance's sign-in (Pulse directly; Microsoft 365 federates to it)
 _HOSTNAME_RE = re.compile(r"^(?=.{1,200}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 
@@ -59,6 +82,20 @@ def _https_on(url: str, hosts) -> bool:
 def _extra_hosts(section: str, key: str) -> set[str]:
     extra = (config.section(section, {}) or {}).get(key) or []
     return {str(h).strip().lower() for h in (extra if isinstance(extra, list) else []) if _host_ok(str(h).strip().lower())}
+
+
+def download_allowed(name: str) -> bool:
+    """May a site view save a file of this name? Its type in DOWNLOAD_TYPES or config.yaml's downloads.extra_types,
+    and never one in NEVER_DOWNLOAD."""
+    ext = Path(str(name)).suffix.lower()
+    if not ext or ext in NEVER_DOWNLOAD:
+        return False
+    if ext in DOWNLOAD_TYPES:
+        return True
+    extra = (config.section("downloads", {}) or {}).get("extra_types") or []
+    if not isinstance(extra, list):
+        return False
+    return ext in {("." + str(e).strip().lower().lstrip(".")) for e in extra if str(e).strip()}
 
 
 def _downloads_folder() -> Path:
@@ -457,9 +494,14 @@ class SiteView(NativeOverlay):
 
     def _on_download(self, v, args):
         name = Path(str(args.ResultFilePath)).name
-        if Path(name).suffix.lower() not in DOWNLOAD_TYPES:
+        if not download_allowed(name):
             args.Cancel = True
-            self._note(v, f"Download blocked ({Path(name).suffix[:10] or 'no type'}): only exports, documents and images.")
+            ext = Path(name).suffix.lower()
+            if ext in NEVER_DOWNLOAD:
+                why = "programs, scripts and macro files don't download here. Use Open in browser if you need it."
+            else:
+                why = "this file type isn't on the download list (config.yaml downloads.extra_types adds one)."
+            self._note(v, f"Download blocked ({ext[:10] or 'no type'}): {why}")
             log.warning("%s: blocked a %s download", self.NAME, Path(name).suffix[:10] or "typeless")
             return
         folder = _downloads_folder()
@@ -472,6 +514,23 @@ class SiteView(NativeOverlay):
             args.ResultFilePath = str(target)
         self._note(v, f"Downloading {target.name} to Downloads")
         log.info("%s: download to Downloads (%s)", self.NAME, target.suffix)
+        # A big file takes a while: say when it's there (or why it stopped). WebView2's own download flyout shows the
+        # progress meanwhile.
+        try:
+            op = args.DownloadOperation
+            op.StateChanged += lambda s, a, op=op, file=target.name: self._download_state(v, op, file)
+        except Exception as e:
+            log.warning("%s: couldn't follow a download (%s)", self.NAME, type(e).__name__)
+
+    def _download_state(self, v, op, file: str):
+        state = str(op.State)
+        if state == "Completed":
+            self._note(v, f"Downloaded {file} to Downloads")
+            log.info("%s: download finished (%s)", self.NAME, Path(file).suffix)
+        elif state == "Interrupted":
+            reason = re.sub(r"(?<!^)(?=[A-Z])", " ", str(op.InterruptReason)).lower()[:60]
+            self._note(v, f"Download of {file} stopped ({reason})")
+            log.warning("%s: download stopped (%s, %s)", self.NAME, Path(file).suffix, str(op.InterruptReason)[:40])
 
     def _on_permission(self, v, args):
         from Microsoft.Web.WebView2.Core import CoreWebView2PermissionState
