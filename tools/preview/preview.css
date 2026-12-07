@@ -35,5 +35,5 @@ body { background: var(--bg); }
   border: 1px solid rgb(var(--amber-rgb) / .4); background: rgb(var(--amber-rgb) / .07);
 }
 
-/* The icon-only rail (under 1400px) has no room for the chip; the note under the header says the same. */
-@media (max-width: 1399px) { .preview-chip { display: none; } }
+/* The icon-only rail (under 1400px, and Laptop fit) has no room for the chip; the note under the header says the same. */
+@media (max-width: 1399px), (max-width: 2000px) and (max-height: 1120px) { .preview-chip { display: none; } }
