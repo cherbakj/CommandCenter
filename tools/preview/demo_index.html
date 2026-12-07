@@ -151,6 +151,10 @@ h3{font-size:18px;line-height:1.25;margin:0 0 10px;font-weight:700}
     launch.src = "launch.html";
     views.launch.replaceChildren(launch);
   }
+  window.addEventListener("message", (e) => {   // the launch page's Play it again
+    const launch = views.launch.querySelector("iframe");
+    if (e.data && e.data.cc === "replay-launch" && launch && e.source === launch.contentWindow) playLaunch();
+  });
   function send(tab) {
     try { frame.contentWindow.postMessage({ openTab: tab }, "*"); } catch { /* the demo opens on Today */ }
   }

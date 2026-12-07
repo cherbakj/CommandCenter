@@ -44,6 +44,13 @@ body{background:#1a1f24;color:#eef1f3;font:15px/1.5 "Montserrat","Segoe UI",syst
   <p>Sonance Console plays this each time it starts, while it checks that Outlook, Teams, Pulse and the other systems are online. About 5 seconds; a click or Esc skips it.</p>
   <button type="button" id="again">Play it again</button>
 </div>
-<script>document.getElementById("again").addEventListener("click", () => location.reload());</script>
+<script>
+// Play it again: the demo page around this one starts a fresh frame (the artifact host's sandbox doesn't let a frame
+// reload itself); opened on its own, it reloads.
+document.getElementById("again").addEventListener("click", () => {
+  if (window.parent !== window) window.parent.postMessage({ cc: "replay-launch" }, "*");
+  else location.reload();
+});
+</script>
 </body>
 </html>
