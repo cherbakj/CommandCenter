@@ -2,6 +2,67 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-12-04 to 2026-12-07 (12-04 07:34-15:50, 12-05 short, 12-07 08:44-13:30)
+
+**Summary:** Everything built on 12-03 is merged and live, plus several new pieces: Laptop fit, a Layout… dialog, the ocean-wave launch screen, Teams toasts that name the sender, the Outlook dock click fix, wider downloads (every file type from Teams), and the Personal tab's alarm-clock icon. The demo artifact was updated for Derick and its Launch screen tab now plays (Joe: "its working"). Joe restarted at 08:52 on 12-07 on fd701e1. Everything after that is tools/preview only.
+
+### Done (all on main)
+- `10a6a1c`, `e0815c8` **Laptop fit** (17" laptop):
+  - in a window up to 2000×1120 CSS px: an icon-only rail (made a bit bigger at Joe's ask), text at 90%, tighter gaps;
+  - one pane at a time.
+- `0c127ad`, `04e2cdc` **Layout…**:
+  - Panes: Auto / One at a time / Side by side;
+  - any tab in either section, with their order, Show and section names;
+  - menu Left / Right / Center / Split; Reset.
+- Merged: `013804f`/`2b17f28` menu placement (rails), `9becec2` splash5, plus today-cal (timeline in the top strip, app icons, Joe's Today layout) and tools-menu (columned Tools ▾). Joe: "actually build everything into the app now".
+- `e493add` **Cancelled meetings:** no Join anywhere, no reminder, Prep or notes prompt. They're not counted, and show struck through with a Canceled tag.
+- `a9faf56` **Pulse (the site) is in COMMS by default.** Work | Work now defaults to Websites | VS Code. Toolkit: plain-words "connect to the VPN" for getaddrinfo / timeout errors.
+- `cf55043` **Launch screen: ocean waves of sound.** Seen from the side, they curl in from both sides, crash on the mark and wash back out.
+  - A video for Joe: `C:\Users\JoeC\Videos\sonance-console-launch-screen.webm`.
+- `c65bece` **Teams toast names who sent it** ("Teams: Alice Smith" / "New message"; never the text). `teams.toast_sender: false` turns it off.
+- `883a008` **Outlook dock click fix:** a docked Outlook left disabled with no dialog open gets its input back after 3 s, as docked VS Code does.
+- `7d30c58` **Site view downloads:** video, audio, archives and more document types, any size. Programs, scripts, disk images, .html and macro Office files are still refused.
+  - `downloads.extra_types` in config adds types.
+- `fdb4ae0` **Personal tab icon is an alarm clock.** Joe couldn't find where to set personal reminders: the person icon read as the Profile.
+- `fd701e1` **Teams / Meeting views download every file type,** as the Teams app does (Windows shortcut files aside).
+  - Programs get a "Keep only if expected" note.
+  - Pulse / Websites keep the type list.
+- **Demo artifact** "Sonance Console demo" (https://claude.ai/artifact/5Zhaeu8NEttbCYaBQ6Dxy3, private to Joe, version 1796668800-c150), rebuilt for Derick:
+  - `b03a2e0` a Launch screen tab;
+  - `c6d6623` the sample-data chip is hidden in Laptop fit;
+  - `3b0b6f8` scripts and styles are files beside the pages (ASCII, escaped), and inline styles go through the CSSOM;
+  - `b7cd143` Play it again asks the outer page for a fresh frame;
+  - `d7d233b` **the real bug:** the pages share localStorage on the artifact host, so the Demo tab's mock profile set `cc-splash-off=1` and the Launch tab skipped straight to its button. launch.html now clears that flag first.
+  - Rebuild: `tools/preview/build.py --demo`, then publish `out/demo/*`.
+- **Toolkit side job (not in git):** `C:\Users\JoeC\Documents\delete-logi-users.sql` deletes 68 Logi users across Users / Roles / Rights / PS_ZZ_DASH_USERS_2025, with a preview and a rollback by default.
+
+### Decisions
+- **Push only at close-session** (Joe, 12-04): never after a merge. Saved to memory.
+- **No CC / Console work in Donta** (Joe, 12-04: "donta doesnt need cc or console"). This reverses 12-03; the Donta save hooks are declined every time. Saved to memory.
+- Launch screen: waves crashing in and washing out, not ripples.
+- Teams toasts name the sender (Joe accepted that the name sits in Windows' notification history).
+- Teams downloads: every type, like the Teams app. Pulse / Websites keep the safer list.
+
+### Waiting on a restart
+- Nothing. Everything after the 12-07 08:52 restart is tools/preview (the demo), which the app doesn't load. The tree is clean and safe to restart.
+
+### Waiting on Joe
+- [ ] Toolkit: approve the SQL server's new certificate (it changed on 12-04, likely a SQL service restart) in Toolkit > Connection > Certificate.
+- [ ] Run `delete-logi-users.sql` in SSMS: check the preview, then switch it to commit.
+- [ ] Share the demo artifact with Derick from claude.ai. I can't change sharing.
+- Still untried for real (from earlier): WORK full screen in the desktop app, the Mail tab with real Outlook, ScreenConnect, the Meeting tab with a real call, Voice, Donta.
+
+### In flight / not finished
+- Nothing. All 14 worktrees next to the repo (`../CommandCenter-*`) are merged into main and can be removed.
+
+### Known issues
+- Teams `file:` links (a path on a share) are still not followed.
+
+### Incidents
+- **12-02 (missed in that day's log):** Joe, away from the PC, asked for Teams to show him away and for CC to close.
+  - At his ask I turned Stay Available off through the app's own switch, then quit CC normally (`/api/app/quit`). Docked SSMS and VS Code went back to normal windows.
+  - Out of office and Teams' own status were left for Joe.
+
 ## 2026-12-03 (about 08:30-16:15)
 
 **Summary:** On main, merged and live since the 15:45 start:
