@@ -153,13 +153,25 @@ def demo_folder(page: str):
     folder = HERE / "out" / "demo"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.html").write_text((HERE / "demo_index.html").read_text(encoding="utf-8"), encoding="utf-8", newline="\n")
-    (folder / "demo.html").write_text(page, encoding="utf-8", newline="\n")
+    for old in list(folder.glob("demo.*.js")) + list(folder.glob("launch.*.js")) + list(folder.glob("*.css")):
+        old.unlink()
+    # The preview starts at <title> (a page of its own gets its <!DOCTYPE> and charset from the artifact host); as a
+    # frame's page it needs both, or its text reads as Windows-1252.
+    if not page.lstrip().lower().startswith("<!doctype"):
+        page = '<!DOCTYPE html>\n<meta charset="utf-8">\n' + page
+    # Without inline styles allowed, a style="" attribute set from script is refused (the header's day rail sets its
+    # blocks that way); a style set through the CSSOM isn't, so the demo sets them through it.
+    page = page.replace("<title>", '<script>{const set = Element.prototype.setAttribute;'
+                        ' Element.prototype.setAttribute = function (k, v) {'
+                        ' if (String(k).toLowerCase() === "style" && this.style) { this.style.cssText = v; return; }'
+                        ' return set.call(this, k, v); };}</script>\n<title>', 1)
+    (folder / "demo.html").write_text(external(page, "demo", folder), encoding="utf-8", newline="\n")
     # The launch screen (Joe's call 2026-12-04: "update the artifact to have this inside to view"): the app's own
     # splash.css / splash.js inlined into demo_launch.html, which answers its sync checks with sample data.
     launch = (HERE / "demo_launch.html").read_text(encoding="utf-8")
     launch = launch.replace("/*SPLASH_CSS*/", (STATIC / "splash.css").read_text(encoding="utf-8"))
     launch = launch.replace("/*SPLASH_JS*/", (STATIC / "splash.js").read_text(encoding="utf-8").replace("</script", "<\\/script"))
-    (folder / "launch.html").write_text(launch, encoding="utf-8", newline="\n")
+    (folder / "launch.html").write_text(external(launch, "launch", folder), encoding="utf-8", newline="\n")
     from io import BytesIO
 
     from PIL import Image
@@ -174,6 +186,35 @@ def demo_folder(page: str):
         browser.close()
     Image.open(BytesIO(png)).convert("RGB").save(folder / "today.jpg", quality=86, optimize=True, progressive=True)
     print(f"wrote {folder} (index.html, demo.html, launch.html, today.jpg)")
+
+
+def external(html: str, stem: str, folder: Path) -> str:
+    """The artifact host lets only its entry page (index.html) run inline scripts and styles; a frame's page of its own
+    (demo.html, launch.html) gets a policy of the artifact's own files only, so inline code there never ran (Joe,
+    2026-12-07: the Launch screen tab didn't play). Each inline <script> / <style> becomes a file beside the page
+    (stem.N.js / stem.N.css), loaded in the same place, so the order is unchanged. The files are plain ASCII (other
+    characters as \\uXXXX in scripts, \\XXXXXX in styles), so they read the same whatever character set they're served
+    with (served without one, a browser may read UTF-8 as Windows-1252: "Tools â–¾")."""
+    n = 0
+
+    def js_ascii(c: str) -> str:
+        b = c.encode("utf-16-be")
+        return "".join(f"\\u{int.from_bytes(b[i:i + 2], 'big'):04x}" for i in range(0, len(b), 2))
+
+    def move(m: re.Match) -> str:
+        nonlocal n
+        n += 1
+        tag, body = m.group(1).lower(), m.group(3)
+        name = f"{stem}.{n}.{'js' if tag == 'script' else 'css'}"
+        if tag == "script":
+            body = re.sub(r"[^\x00-\x7f]", lambda c: js_ascii(c.group(0)), body)
+        else:
+            body = re.sub(r"[^\x00-\x7f]", lambda c: f"\\{ord(c.group(0)):06x}", body)
+        (folder / name).write_text(body, encoding="ascii", newline="\n")
+        return f'<script src="{name}"></script>' if tag == "script" else f'<link rel="stylesheet" href="{name}">'
+
+    return re.sub(r"<(script|style)(\s[^>]*)?>(.*?)</\1>",
+                  lambda m: m.group(0) if m.group(2) and "src=" in m.group(2) else move(m), html, flags=re.S | re.I)
 
 
 if __name__ == "__main__":
