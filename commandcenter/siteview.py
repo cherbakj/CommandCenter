@@ -14,7 +14,8 @@ Isolation, the same for every site view:
     Windows; other schemes are dropped. Only after a click (IsUserInitiated), at most 3 per 10 s. The one exception
     is Okta FastPass, which the Okta page launches from script after its own button;
   * downloads of document / picture / video / audio / archive types, any size, into the Windows Downloads folder
-    (never programs, scripts or macro files: NEVER_DOWNLOAD); save-page-as and screen
+    (never programs, scripts or macro files: NEVER_DOWNLOAD; the Teams views take every type but Windows shortcut
+    files, as the Teams app does); save-page-as and screen
     capture refused; permission requests (camera, microphone, location, notifications, clipboard read...) denied,
     except several downloads in a row;
   * nothing from the site reaches Command Center except the host, path and title shown in the tab's bar.
@@ -61,6 +62,17 @@ NEVER_DOWNLOAD = {
     ".iso", ".img", ".vhd", ".vhdx", ".xls", ".xlsm", ".xlsb", ".xlam", ".xltm", ".doc", ".docm", ".dotm", ".ppt",
     ".pptm", ".potm", ".ppsm", ".one", ".chm", ".library-ms", ".search-ms", ".py", ".pyw",
 }
+# The Teams view (and the Meeting view) downloads every file type, as the Teams app does (Joe's call 2026-12-07: "need
+# to be able to download all the items sent via teams from cc"). The file still carries Windows' "downloaded from the
+# internet" mark (WebView2 writes it), so SmartScreen checks a program before it runs, Office opens documents in
+# Protected View and blocks their macros. Only these are refused even there: Windows shortcut / shell files, which do
+# something the moment they're opened or shown in a folder and are never a real attachment.
+SHELL_FILES = {".lnk", ".url", ".scf", ".settingcontent-ms", ".library-ms", ".search-ms", ".searchconnector-ms",
+               ".appref-ms", ".application"}
+# Programs and scripts: downloaded in the Teams view, with a note to open one only from someone you know.
+PROGRAM_TYPES = {".exe", ".msi", ".msix", ".msixbundle", ".appx", ".appxbundle", ".appinstaller", ".com", ".scr", ".pif",
+                 ".cpl", ".dll", ".sys", ".ocx", ".bat", ".cmd", ".ps1", ".psm1", ".psd1", ".vbs", ".vbe", ".js", ".jse",
+                 ".wsf", ".wsh", ".hta", ".reg", ".jar", ".chm", ".py", ".pyw", ".msp", ".gadget"}
 OKTA_HOSTS = ("sonance.okta.com",)  # Sonance's sign-in (Pulse directly; Microsoft 365 federates to it)
 _HOSTNAME_RE = re.compile(r"^(?=.{1,200}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 
@@ -84,10 +96,14 @@ def _extra_hosts(section: str, key: str) -> set[str]:
     return {str(h).strip().lower() for h in (extra if isinstance(extra, list) else []) if _host_ok(str(h).strip().lower())}
 
 
-def download_allowed(name: str) -> bool:
-    """May a site view save a file of this name? Its type in DOWNLOAD_TYPES or config.yaml's downloads.extra_types,
-    and never one in NEVER_DOWNLOAD."""
+def download_allowed(name: str, any_type: bool = False) -> bool:
+    """May a site view save a file of this name? any_type (the Teams view): anything but SHELL_FILES. Otherwise its
+    type in DOWNLOAD_TYPES or config.yaml's downloads.extra_types, and never one in NEVER_DOWNLOAD."""
     ext = Path(str(name)).suffix.lower()
+    if ext in SHELL_FILES:
+        return False
+    if any_type:
+        return True
     if not ext or ext in NEVER_DOWNLOAD:
         return False
     if ext in DOWNLOAD_TYPES:
@@ -177,6 +193,7 @@ class SiteView(NativeOverlay):
     PROFILE = "webview-site"
     OUT_SCHEMES = ("mailto", "msteams", "com-okta-authenticator")
     OS_SSO = False  # sign in with the Windows account (Microsoft 365 single sign-on, as Edge does)
+    DOWNLOAD_ANY = False  # every file type downloads (but SHELL_FILES), not only DOWNLOAD_TYPES: the Teams views
     ACTIONS =("back", "forward", "reload", "home", "open", "navigate")
 
     def __init__(self, app):
@@ -494,10 +511,12 @@ class SiteView(NativeOverlay):
 
     def _on_download(self, v, args):
         name = Path(str(args.ResultFilePath)).name
-        if not download_allowed(name):
+        if not download_allowed(name, self.DOWNLOAD_ANY):
             args.Cancel = True
             ext = Path(name).suffix.lower()
-            if ext in NEVER_DOWNLOAD:
+            if ext in SHELL_FILES:
+                why = "Windows shortcut files don't download here."
+            elif ext in NEVER_DOWNLOAD:
                 why = "programs, scripts and macro files don't download here. Use Open in browser if you need it."
             else:
                 why = "this file type isn't on the download list (config.yaml downloads.extra_types adds one)."
@@ -512,7 +531,12 @@ class SiteView(NativeOverlay):
             while target.exists():
                 target, n = folder / f"{stem} ({n}){ext}", n + 1
             args.ResultFilePath = str(target)
-        self._note(v, f"Downloading {target.name} to Downloads")
+        if target.suffix.lower() in PROGRAM_TYPES:
+            # Windows / SmartScreen may hold a program until it's kept in the download panel (as in Edge)
+            self._note(v, f"Downloading {target.name} to Downloads. It's a program: if the download panel asks, "
+                          "choose Keep only if you know who sent it and expected it")
+        else:
+            self._note(v, f"Downloading {target.name} to Downloads")
         log.info("%s: download to Downloads (%s)", self.NAME, target.suffix)
         # A big file takes a while: say when it's there (or why it stopped). WebView2's own download flyout shows the
         # progress meanwhile.
@@ -525,7 +549,9 @@ class SiteView(NativeOverlay):
     def _download_state(self, v, op, file: str):
         state = str(op.State)
         if state == "Completed":
-            self._note(v, f"Downloaded {file} to Downloads")
+            program = Path(file).suffix.lower() in PROGRAM_TYPES
+            self._note(v, f"Downloaded {file} to Downloads" + (
+                ": it's a program or script, so open it only if you know who sent it and expected it" if program else ""))
             log.info("%s: download finished (%s)", self.NAME, Path(file).suffix)
         elif state == "Interrupted":
             reason = re.sub(r"(?<!^)(?=[A-Z])", " ", str(op.InterruptReason)).lower()[:60]
@@ -782,6 +808,7 @@ class TeamsView(SiteView):
     _call_granted = False  # the camera or microphone was allowed since the last lock
     NAME = "Teams view"
     PROFILE = "webview-teams"
+    DOWNLOAD_ANY = True  # everything sent in Teams downloads, as in the Teams app (SHELL_FILES aside)
     SITES = ("web",)
     HOSTS = ("main", "side")  # the side window shows it while Teams is pinned whole there (desktop.side_teams)
     # Joe's call (2026-10-27). Without it, Teams on the web asks for a sign-in pop-up when its session lapses, and the

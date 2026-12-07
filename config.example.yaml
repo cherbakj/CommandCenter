@@ -33,9 +33,10 @@ ui:
   start_minimized: false   # true = open to the tray only
   capture_hotkey: "Ctrl+Alt+Space"   # global quick-capture hotkey (desktop app); "off" to disable
 
-# Downloads from the Teams, Pulse, Websites and Meeting views go to Windows' Downloads folder, any size. Documents,
-# pictures, video, audio and archives (.zip .7z ...) are allowed as built (siteview.DOWNLOAD_TYPES). Add other file
-# types here; programs, scripts, disk images and macro-capable Office files are never downloaded whatever this says.
+# Downloads from the Teams, Pulse, Websites and Meeting views go to Windows' Downloads folder, any size. The Teams and
+# Meeting views take every file type, as the Teams app does (Windows shortcut files aside). Pulse and Websites: documents,
+# pictures, video, audio and archives (.zip .7z ...) as built (siteview.DOWNLOAD_TYPES). Add other file types for them
+# here; programs, scripts, disk images and macro-capable Office files never download there whatever this says.
 downloads:
   extra_types: []          # e.g. [".dwg", ".stl"]
 
