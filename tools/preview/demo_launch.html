@@ -21,6 +21,9 @@ body{background:#1a1f24;color:#eef1f3;font:15px/1.5 "Montserrat","Segoe UI",syst
 <script>
 // Sample answers for the launch screen's sync checks (no network): Outlook takes a moment to come up, as after a start.
 {
+  // The Demo tab's sample profile has the launch animation off, and the app keeps that in localStorage, which this
+  // page shares with it on the artifact's host: this page always plays.
+  try { localStorage.removeItem("cc-splash-off"); } catch { /* storage blocked: nothing to clear */ }
   const t0 = Date.now();
   const answers = {
     "/api/status": () => ({ outlook: { ok: Date.now() - t0 > 2200 }, teams: { ok: true }, asana: true }),
