@@ -120,13 +120,16 @@ def verify_exe(path: Path, what: str = "SSMS", org: str = "Microsoft Corporation
         r = json.loads(out.stdout)
     except (OSError, ValueError, subprocess.SubprocessError) as e:
         return False, f"couldn't check {what}'s signature ({type(e).__name__})"
-    subject, status = r.get("Subject") or "", r.get("Status") or "no signature"
+    subject, status = r.get("Subject") or "", r.get("Status") or "Windows gave no answer: try again in a moment"
     found = dn_field(subject, "O")
     ok = status == "Valid" and found == org
     result = (True, f"signed by {signer}") if ok else (False, f"{path.name} isn't validly signed by {signer} "
                                                               f"({status}{', signed by ' + found if found else ''})")
-    _sig_cache[key] = result
-    if not ok:
+    # Only a good answer is kept; a failed one is asked again next time. Mid-update (VS Code swapping its files,
+    # 2026-12-08) Windows answered with no status at all, and keeping that refused every dock until a restart.
+    if ok:
+        _sig_cache[key] = result
+    else:
         log.warning("%s dock: %s", what, result[1])
     return result
 
