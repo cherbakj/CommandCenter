@@ -522,11 +522,15 @@ function renderFocusButton() {
 // Side window, split in two (Joe's call 2026-11-04): its two panes are LEFT and RIGHT, and any pinned tab can sit in
 // either, whatever its group in the main window. By default Outlook, Mail and Calendar are on the right and the rest
 // (Teams first) on the left, so Teams | Outlook (or Teams | Mail) side by side as soon as both are pinned; ⇄ Flip swaps
-// every tab to the other side. Remembered per viewer (localStorage cc.side.layout.sidePanes, through store's
-// cc.layout.* mapping).
+// every tab to the other side. Since 2026-12-10 (Joe: "allow from the tools set to set the side screen up how ever the
+// user wants. comms and work or comms and comms") the sides are kept on the server (kv window:side panes, set by Tools >
+// Side screen… or Flip, from either window); a side chosen before only in this viewer (localStorage
+// cc.side.layout.sidePanes) still counts until then.
 const SIDE_RIGHT = new Set(["outlook", "mail", "calendar"]);
 const sidePanes = (() => { try { return JSON.parse(store.get("cc.layout.sidePanes") || "{}") || {}; } catch { return {}; } })();
-const sidePaneOf = (id) => (sidePanes[id] === "comms" || sidePanes[id] === "work" ? sidePanes[id] : SIDE_RIGHT.has(id) ? "work" : "comms");
+let sideServerPanes = {};  // {tab: "left" | "right"} from /api/window/side
+const sideSideOf = (id) => sideServerPanes[id] || (sidePanes[id] === "work" ? "right" : sidePanes[id] === "comms" ? "left" : SIDE_RIGHT.has(id) ? "right" : "left");
+const sidePaneOf = (id) => (sideSideOf(id) === "right" ? "work" : "comms");
 function placeSideTabs() {
   for (const sec of document.querySelectorAll("#workspace .pane-body > section.tab")) {
     const id = sec.id.slice(4), pane = sidePaneOf(id), btn = navButton(id);
@@ -536,11 +540,14 @@ function placeSideTabs() {
   }
 }
 function flipSides() {
+  const panes = {};
   for (const sec of document.querySelectorAll("#workspace .pane-body > section.tab")) {
     const id = sec.id.slice(4);
-    sidePanes[id] = sidePaneOf(id) === "comms" ? "work" : "comms";
+    if (sideInfo?.pinnable?.includes(id)) panes[id] = sideSideOf(id) === "left" ? "right" : "left";
   }
-  store.set("cc.layout.sidePanes", JSON.stringify(sidePanes));
+  sideServerPanes = panes;
+  store.set("cc.layout.sidePanes", null);
+  api("/api/window/side", { panes }).catch(() => {});
   Object.assign(layout.active, { comms: layout.active.work, work: layout.active.comms });
   layout.shown = layout.shown === "comms" ? "work" : "comms";
   saveLayoutTabs();
@@ -661,6 +668,38 @@ function applyRails() {
   if (shown === "center") { if (rail.parentElement !== $("#workspace")) $("#splitter").after(rail); }
   else if (rail.parentElement !== document.body) $("body > header").before(rail);
   document.documentElement.dataset.rails = shown;
+  // The menu folded to its icons and opening while the pointer is on it (Joe's call 2026-12-10), unless Layout… >
+  // Menu labels says Always; not in Center (the menu is a column of the workspace there, not over it).
+  const fold = railLabels() === "hover" && shown !== "center";
+  if (!fold) document.querySelectorAll(".rail.rail-open").forEach((r) => r.classList.remove("rail-open"));
+  document.documentElement.toggleAttribute("data-rail-hover", fold);
+}
+const RAIL_LABELS = { hover: ["On hover", "The menu shows its icons; it opens with the names while the pointer is on it"], always: ["Always", "The menu always shows the tabs' names"] };
+const railLabels = () => (store.get("cc.layout.railLabels") === "always" ? "always" : "hover");
+function setRailLabels(mode) {
+  store.set("cc.layout.railLabels", mode === "always" ? "always" : null);
+  applyRails();
+  window.dispatchEvent(new Event("resize"));
+}
+// Opening and closing the folded menu: a short wait on the way in (the pointer passing over it on its way to a pane
+// doesn't open it) and out; the keyboard opens it too (Tab into it). A tab picked closes it.
+for (const rail of document.querySelectorAll(".rail")) {
+  let timer = 0;
+  const set = (open, wait) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (open && !document.documentElement.hasAttribute("data-rail-hover")) return;
+      if (!open && (rail.matches(":hover") || rail.querySelector(":focus-visible") || rail.querySelector("[aria-expanded=true]"))) return;
+      rail.classList.toggle("rail-open", open);
+    }, wait);
+  };
+  rail.addEventListener("mouseenter", () => set(true, 140));
+  rail.addEventListener("mouseleave", () => set(false, 260));
+  rail.addEventListener("focusin", () => { if (rail.querySelector(":focus-visible")) set(true, 0); });
+  rail.addEventListener("focusout", (e) => { if (!rail.contains(e.relatedTarget)) set(false, 0); });
+  rail.addEventListener("click", (e) => {
+    if (e.target.closest("button[data-tab], .ws-comms")) { clearTimeout(timer); rail.classList.remove("rail-open"); }
+  });
 }
 document.addEventListener("cc:layout", () => { if (railMode() === "center") applyRails(); });  // one pane or two
 function setRails(mode) {
@@ -3469,7 +3508,8 @@ setInterval(refresh, 5000);
 // Main window: ⧉ Side in the header (with two screens, or while it's open) and Ctrl+K open or close it; after a Lock
 // or a restart the dashboard opens it again if it was open. Side window: 📌 Pin picks its tabs (security.SIDE_TABS).
 const SIDE_LABELS = { today: "Today", alerts: "Alerts", mail: "Mail", calendar: "Calendar", teams: "Teams (list)",
-  "pulse-feedback": "Pulse Feedback", pulse: "Pulse (the site)", personal: "Personal", toolkit: "Toolkit", outlook: "Outlook (whole app: Mail & Calendar)" };
+  "pulse-feedback": "Pulse Feedback", pulse: "Pulse (the site)", personal: "Personal", toolkit: "Toolkit", websites: "Websites (Okta and your sites)",
+  outlook: "Outlook (whole app: Mail & Calendar)" };
 let sideInfo = null;
 async function loadSide() {
   try { sideInfo = await api("/api/window/side"); } catch { sideInfo = null; }
@@ -3480,6 +3520,7 @@ async function loadSide() {
     if (ws.cur && sideInfo.available && !sideInfo.open) await setWorkScreen(false);
     else if (was !== workScreenOn() && layout.ready) runLoaders(applyLayout());
   }
+  sideServerPanes = sideInfo?.panes || {};
   if (SIDE) {
     side.tabs = new Set(sideInfo?.tabs || []);
     side.ready = true;
@@ -3489,13 +3530,83 @@ async function loadSide() {
   renderSideButton();
   return sideInfo;
 }
-async function setSidePins(tabs) {
+async function setSidePins(tabs, extra = {}) {
   await guarded(async () => {
-    sideInfo = await api("/api/window/side", { tabs });
-    side.tabs = new Set(sideInfo.tabs);
-    runLoaders(applyLayout());
-    renderSideEmpty();
+    sideInfo = await api("/api/window/side", { tabs, ...extra });
+    sideServerPanes = sideInfo.panes || {};
+    if (SIDE) {
+      side.tabs = new Set(sideInfo.tabs);
+      runLoaders(applyLayout());
+      renderSideEmpty();
+    }
   });
+  renderSideScreenDialog();
+}
+
+// ---- Tools > Side screen… (Joe's call 2026-12-10: "the side screen should be its own list of comms but then allow from
+// the tools set to set the side screen up how ever the user wants. comms and work or comms and comms"): what's on the
+// side screen and on which side, from either window. COMMS | COMMS is the default (all the COMMS tabs, Outlook and
+// Calendar on the right); COMMS | WORK puts the WORK tabs that can go there (Toolkit, Websites) on the right. VS Code,
+// SQL and ScreenConnect stay in the main window (docked apps). Applies at once.
+const SIDE_COMMS = ["today", "alerts", "outlook", "calendar", "teams", "pulse-feedback", "pulse", "personal"];
+const SIDE_WORK = ["toolkit", "websites"];
+let sideScreenBody = null;
+function sideScreenDialog() {
+  sideScreenBody = el("div", { class: "lo-body" });
+  showDialog(el("h3", {}, "Side screen"), sideScreenBody,
+    el("div", { class: "row" },
+      !SIDE && sideInfo?.available ? el("button", { type: "button", class: "subtle", onclick: () => setSideOpen(!sideInfo?.shown).then(renderSideScreenDialog) },
+        sideInfo?.shown ? "Close the side window" : "Open the side window") : null,
+      el("span", { class: "spacer" }),
+      el("button", { value: "done", class: "primary" }, "Done")));
+  $("#dialog").classList.add("lo-dialog");
+  loadSide().then(renderSideScreenDialog);
+}
+function renderSideScreenDialog() {
+  if (!sideScreenBody || !sideScreenBody.isConnected || !sideInfo) return;
+  const pinnable = (sideInfo.pinnable || []).filter((id) => id !== "outlook" || sideInfo.available);
+  const tabs = (sideInfo.tabs || []).filter((id) => pinnable.includes(id));
+  const panesNow = () => Object.fromEntries(tabs.map((id) => [id, sideSideOf(id)]));
+  const label = (id) => SIDE_LABELS[id] || labelOf(id);
+  const set = (nextTabs, panes, extra = {}) => setSidePins(nextTabs, { panes, ...extra });
+  const preset = (work) => {
+    const comms = SIDE_COMMS.filter((id) => pinnable.includes(id));
+    const w = work ? SIDE_WORK.filter((id) => pinnable.includes(id)) : [];
+    const panes = Object.fromEntries([...comms.map((id) => [id, work ? "left" : (SIDE_RIGHT.has(id) ? "right" : "left")]), ...w.map((id) => [id, "right"])]);
+    return set([...comms, ...w], panes, { full_teams: true });
+  };
+  const isWork = tabs.some((id) => SIDE_WORK.includes(id) && sideSideOf(id) === "right") && tabs.filter((id) => sideSideOf(id) === "right").every((id) => SIDE_WORK.includes(id));
+  const row = (id) => el("li", {},
+    el("span", { class: "lo-name" }, label(id), el("span", { class: "muted" }, SIDE_WORK.includes(id) ? " · WORK" : " · COMMS")),
+    el("button", { type: "button", class: "small subtle", title: sideSideOf(id) === "left" ? "Move to the right" : "Move to the left",
+      "aria-label": `Move ${label(id)} to the ${sideSideOf(id) === "left" ? "right" : "left"}`,
+      onclick: () => set(tabs, { ...panesNow(), [id]: sideSideOf(id) === "left" ? "right" : "left" }) }, sideSideOf(id) === "left" ? "→" : "←"),
+    el("button", { type: "button", class: "small subtle", title: "Take it off the side screen", "aria-label": `Take ${label(id)} off the side screen`,
+      onclick: () => set(tabs.filter((t) => t !== id), Object.fromEntries(Object.entries(panesNow()).filter(([t]) => t !== id))) }, "✕"));
+  const column = (pane) => {
+    const list = tabs.filter((id) => sideSideOf(id) === pane);
+    return el("div", { class: "lo-col" },
+      el("div", { class: "lo-col-head" }, el("span", { class: "field-label" }, pane === "left" ? "Left" : "Right")),
+      list.length ? el("ol", { class: "lo-tabs" }, list.map(row)) : el("p", { class: "muted lo-empty" }, "Nothing here: the other side fills the screen."));
+  };
+  const rest = pinnable.filter((id) => !tabs.includes(id));
+  sideScreenBody.replaceChildren(...[
+    el("div", { class: "lo-row" }, el("span", { class: "field-label" }, "Set up as"),
+      el("div", { class: "lo-seg", role: "radiogroup", "aria-label": "Set up as" },
+        el("button", { type: "button", role: "radio", "aria-checked": String(!isWork), class: !isWork ? "on" : "",
+          title: "All the COMMS tabs: Teams and the rest on the left, Outlook and Calendar on the right", onclick: () => preset(false) }, "COMMS | COMMS"),
+        el("button", { type: "button", role: "radio", "aria-checked": String(isWork), class: isWork ? "on" : "",
+          title: "COMMS on the left, Toolkit and Websites on the right", onclick: () => preset(true) }, "COMMS | WORK"))),
+    sideInfo.available ? el("label", { class: "lo-row lo-show" },
+      el("input", { type: "checkbox", checked: !!sideInfo.full_teams, disabled: !tabs.includes("teams"),
+        onchange: (e) => set(tabs, panesNow(), { full_teams: e.target.checked }) }), "Teams: the whole app on the side screen (its Teams tab)") : null,
+    el("p", { class: "muted lo-help" }, "Any tab on either side, or all on one. → / ← move a tab across, ✕ takes it off. VS Code, SQL and ScreenConnect stay in the main window."),
+    el("div", { class: "lo-cols" }, column("left"), column("right")),
+    rest.length ? el("div", { class: "lo-row ss-add" }, el("span", { class: "field-label" }, "Add"),
+      rest.map((id) => el("span", { class: "ss-add-one" }, el("span", {}, label(id)),
+        el("button", { type: "button", class: "small subtle", title: `Add ${label(id)} on the left`, onclick: () => set([...tabs, id], { ...panesNow(), [id]: "left" }) }, "Left"),
+        el("button", { type: "button", class: "small subtle", title: `Add ${label(id)} on the right`, onclick: () => set([...tabs, id], { ...panesNow(), [id]: "right" }) }, "Right")))) : null,
+  ].filter(Boolean));
 }
 async function setSideOpen(open) {
   await guarded(async () => { sideInfo = await api("/api/window/side", { open }); renderSideButton(); });
@@ -3554,7 +3665,12 @@ function renderSideEmpty() {
 const sidePinItems = () => [
   ...(sideInfo?.pinnable || Object.keys(SIDE_LABELS)).filter((id) => id !== "outlook" || sideInfo?.available).map((id) => el("button", {
     type: "button", role: "menuitemcheckbox", "aria-checked": String(side.tabs.has(id)),
-    onclick: () => setSidePins(side.tabs.has(id) ? [...side.tabs].filter((t) => t !== id) : [...side.tabs, id]),
+    // a tab just pinned opens at once (2026-12-10: Joe pinned Pulse and still saw only Teams | Outlook)
+    onclick: async () => {
+      const add = !side.tabs.has(id);
+      await setSidePins(add ? [...side.tabs, id] : [...side.tabs].filter((t) => t !== id));
+      if (add && side.tabs.has(id)) openTab(id);
+    },
   }, SIDE_LABELS[id] || id)),
   sideInfo?.available && el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(!!sideInfo.full_teams),
     title: "Teams on the web moves to this window (the main window's Teams tab keeps its list); chats and Join open here",
@@ -3564,6 +3680,7 @@ const sidePinItems = () => [
       runLoaders(applyLayout());
       if (sideInfo.full_teams) openTab("teams");
     }) }, "Teams: the whole app here"),
+  el("button", { type: "button", role: "menuitem", onclick: sideScreenDialog }, "Set up this screen… (left / right)"),
 ].filter(Boolean);
 function renderSideButton() {
   if (SIDE) return;
@@ -3596,6 +3713,7 @@ if (SIDE) {
     : { group: "Commands", label: "Open side window (second screen)", hint: "pinned tabs on your other screen", run: () => setSideOpen(true) }]);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) loadSide(); });
   extraPaletteSources.push(() => { const w = workScreenItem(); return w ? [{ group: "Commands", ...w }] : []; });
+  extraPaletteSources.push(() => sideInfo?.available ? [{ group: "Commands", label: "Side screen…", hint: "COMMS | COMMS or COMMS | WORK on the side window", run: sideScreenDialog }] : []);
 }
 // ---- Layout… (Joe's call 2026-12-04; see custom above): one dialog for everything about the main window's layout.
 // Changes apply at once (there's nothing to save); Reset puts back the defaults (Auto, COMMS | WORK as built, the
@@ -3622,7 +3740,7 @@ function layoutDialog() {
       el("button", { type: "button", class: "subtle", title: "Auto panes, COMMS | WORK as built, the menu split left and right",
         onclick: () => {
           custom.panes = {}; custom.order = []; custom.hidden = []; custom.names = {};
-          store.set("cc.layout.panes", null); store.set("cc.layout.mode", null);
+          store.set("cc.layout.panes", null); store.set("cc.layout.mode", null); store.set("cc.layout.railLabels", null);
           setRails("split");
           changeCustom(() => {});
         } }, "Reset to default"),
@@ -3687,6 +3805,8 @@ function renderLayoutDialog() {
       el("span", { class: "muted lo-note" }, mode === "auto" ? `Now: ${now} (${laptopFit() ? "laptop-sized window" : window.innerWidth >= SPLIT_MIN_WIDTH ? "wide window" : "narrow window"})`
         : mode === "split" && !layout.split ? `Now: one at a time (${window.innerWidth < SPLIT_FORCE_MIN ? "the window is under 900 px" : "one section has no tabs"})` : "")),
     el("div", { class: "lo-row" }, el("span", { class: "field-label" }, "Menu"), seg(RAIL_MODES, railMode(), setRails, "Menu")),
+    el("div", { class: "lo-row" }, el("span", { class: "field-label" }, "Menu labels"), seg(RAIL_LABELS, railLabels(), setRailLabels, "Menu labels"),
+      railMode() === "center" ? el("span", { class: "muted lo-note" }, "Center always shows them") : null),
     el("p", { class: "muted lo-help" }, "Put any tab in either section: two COMMS tabs side by side (Mail | Teams), two WORK tabs, or everything in one. ↑ ↓ set the order; untick Show to keep a tab out of the menu."),
     el("div", { class: "lo-cols" }, column("comms"), column("work")));
 }
@@ -3717,6 +3837,7 @@ function toolItems() {
     col(sec("Screens and layout", [
       SIDE ? null : item("▦", "Layout…", "Panes, which tabs go where, order, names", () => layoutDialog()),
       side && item("⧉", "Side window", "A second window on your other screen", () => side.click(), pressed(side)),
+      (SIDE || side || sideInfo?.available) && item("◫", "Side screen…", SIDE ? "What's on this screen, left and right" : "COMMS | COMMS or COMMS | WORK, any tab on either side", sideScreenDialog),
       wsItem && item("▣", "WORK full screen", ws.cur && !ws.sideShown ? "Waiting for the second screen" : "COMMS goes to the side screen", () => setWorkScreen(!ws.cur), !!ws.cur),
       split && item("◧", "Split", `${sectionName("comms")} and ${sectionName("work")} side by side`, () => split.click(), pressed(split)),
       focusLayout && item("⧉", "Work | Work", `${labelOf(pair.left)} | ${labelOf(pair.right)}`, () => focusLayout.click(), pressed(focusLayout)),
@@ -3760,6 +3881,8 @@ extraPaletteSources.push(() => SIDE ? [] : Object.entries(RAIL_MODES).filter(([m
 loadSide().then((info) => { if (!SIDE && info?.available && info.open && !info.shown) setSideOpen(true); });
 
 window.CC = {
+  sideReload: () => loadSide().then(renderSideScreenDialog),  // desktop.side_refresh: the side screen was set up from the main window
+  sideScreen: sideScreenDialog,  // Tools > Side screen…
   joinMeeting,  // Join on a Teams meeting: the Meeting tab (Join meetings in CC on) or the Teams app
   get teamsCalls() { return { ...teamsCalls }; },  // Join meetings in CC: {available, on}
   setTeamsCalls,

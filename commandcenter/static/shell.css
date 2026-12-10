@@ -17,17 +17,23 @@
   --rail-w: 13.6rem;
   --rail-gap: .65rem;
 }
-@media (max-width: 1399px), (max-width: 2000px) and (max-height: 1120px) { :root { --rail-w: 3.7rem; } }
+@media (max-width: 1399px) { :root { --rail-w: 3.7rem; } }
+/* The menu folded to its icons, opening over the page while the pointer is on it (Joe's call 2026-12-10: "make the
+   menu collapsed to small icon only and it extends to full when hovering over"); <html data-rail-hover>, app.js
+   applyRailHover. Layout… > Menu labels: Always keeps it open as before. Not in Center (the menu is a column there). */
+:root[data-rail-hover] { --rail-w: 3.7rem; }
 /* Laptop fit: the icon rail a little bigger (Joe's call 2026-12-04: "make the menu on this laptop a little bigger"):
-   wider, larger icons and badges, more room between them. Under 1400 px elsewhere it stays as it was. */
+   wider, larger icons and badges, more room between them. Under 1400 px elsewhere it stays as it was.
+   With the labels always on, not in the side window (2026-12-10: on a 4K screen at 200% it's 1920 CSS px wide, and
+   with only icons Joe couldn't tell Pulse was there to pick); it keeps the labels from 1400 px. */
 @media (min-width: 1400px) and (max-width: 2000px) and (max-height: 1120px) {
-  :root { --rail-w: 4.7rem; }
+  :root:not(.cc-side), :root[data-rail-hover] { --rail-w: 4.7rem; }
   /* (specific enough to beat the app icons' own 1.1rem below) */
-  :root[class] .rail .nav-group button[data-tab] .nav-ico.nav-ico, :root .rail .ws-comms .nav-ico { width: 1.45rem; height: 1.45rem; }
-  :root .rail .nav-group button[data-tab] { padding: .72rem 0; }
-  :root .rail .nav-group button[data-tab] .badge { top: .12rem; right: .3rem; font-size: .66rem; padding: .02rem .36rem; }
-  .rail-mark { width: 2.3rem; }
-  :root .rail .rail-layout { width: 2.2rem; height: 2.2rem; }
+  :root[class]:not([data-rail-hover]):not(.cc-side) .rail .nav-group button[data-tab] .nav-ico.nav-ico, :root:not([data-rail-hover]):not(.cc-side) .rail .ws-comms .nav-ico, :root[class][data-rail-hover] .rail:not(.rail-open) .nav-group button[data-tab] .nav-ico.nav-ico, :root[data-rail-hover] .rail:not(.rail-open) .ws-comms .nav-ico { width: 1.45rem; height: 1.45rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .nav-group button[data-tab], :root[data-rail-hover] .rail:not(.rail-open) .nav-group button[data-tab] { padding: .72rem 0; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .nav-group button[data-tab] .badge, :root[data-rail-hover] .rail:not(.rail-open) .nav-group button[data-tab] .badge { top: .12rem; right: .3rem; font-size: .66rem; padding: .02rem .36rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-mark, :root[data-rail-hover] .rail:not(.rail-open) .rail-mark { width: 2.3rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-layout, :root[data-rail-hover] .rail:not(.rail-open) .rail-layout { width: 2.2rem; height: 2.2rem; }
 }
 /* ---- Laptop fit (Joe's call 2026-12-04: "an optimized size version for laptop 17 inch screen", "smaller text that
    fits"): in a laptop-sized window (up to 2000 x 1120 CSS px: the 17" laptop's 1920x1080 at 100%, a 1080p laptop at
@@ -126,19 +132,51 @@ body { padding-left: var(--rail-l); padding-right: var(--rail-r); }
 :root .rail .rail-layout:hover, :root .rail .rail-layout[aria-expanded="true"] { color: var(--text); background: var(--pl-glass-hover); }
 :root .rail .rail-layout .nav-ico { opacity: 1; }
 
-/* Icons only (under 1400 px, a narrow side window, or Laptop fit): the label on hover (title), counts on the icon. */
-@media (max-width: 1399px), (max-width: 2000px) and (max-height: 1120px) {
-  .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
-  .rail-brand-text, .rail .nav-text, .rail-me { display: none; }
-  .rail .navs { padding: .1rem .4rem .8rem; }
-  :root .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
-  :root .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
-  :root .rail .ws-comms { justify-content: center; padding: .55rem 0; }
-  :root .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
-  .rail-foot { justify-content: center; flex-direction: column; gap: .4rem; padding: .6rem 0 .7rem; }
-  :root .rail .rail-layout { margin: 0; }
-  :root .rail-2 .navs { padding-top: 3.45rem; }
+/* Icons only (under 1400 px, or Laptop fit, with the labels always on; or the menu folded, below): the label on hover
+   (title), counts on the icon. */
+@media (max-width: 1399px) {
+  :root:not([data-rail-hover]) .rail .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
+  :root:not([data-rail-hover]) .rail .rail-brand-text, :root:not([data-rail-hover]) .rail .nav-text, :root:not([data-rail-hover]) .rail .rail-me { display: none; }
+  :root:not([data-rail-hover]) .rail .navs { padding: .1rem .4rem .8rem; }
+  :root:not([data-rail-hover]) .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
+  :root:not([data-rail-hover]) .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
+  :root:not([data-rail-hover]) .rail .ws-comms { justify-content: center; padding: .55rem 0; }
+  :root:not([data-rail-hover]) .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
+  :root:not([data-rail-hover]) .rail .rail-foot { justify-content: center; flex-direction: column; gap: .4rem; padding: .6rem 0 .7rem; }
+  :root:not([data-rail-hover]) .rail .rail-layout { margin: 0; }
+  :root:not([data-rail-hover]) .rail.rail-2 .navs { padding-top: 3.45rem; }
 }
+@media (min-width: 1400px) and (max-width: 2000px) and (max-height: 1120px) {
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-brand-text, :root:not([data-rail-hover]):not(.cc-side) .rail .nav-text, :root:not([data-rail-hover]):not(.cc-side) .rail .rail-me { display: none; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .navs { padding: .1rem .4rem .8rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .ws-comms { justify-content: center; padding: .55rem 0; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-foot { justify-content: center; flex-direction: column; gap: .4rem; padding: .6rem 0 .7rem; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail .rail-layout { margin: 0; }
+  :root:not([data-rail-hover]):not(.cc-side) .rail.rail-2 .navs { padding-top: 3.45rem; }
+}
+:root[data-rail-hover] .rail:not(.rail-open) .rail-brand { justify-content: center; padding: .95rem 0 .6rem; }
+:root[data-rail-hover] .rail:not(.rail-open) .rail-brand-text, :root[data-rail-hover] .rail:not(.rail-open) .nav-text, :root[data-rail-hover] .rail:not(.rail-open) .rail-me { display: none; }
+:root[data-rail-hover] .rail:not(.rail-open) .navs { padding: .1rem .4rem .8rem; }
+:root[data-rail-hover] .rail:not(.rail-open) .nav-label { font-size: 0; height: 1px; margin: .7rem .35rem .45rem; padding: 0; background: var(--line); }
+:root[data-rail-hover] .rail:not(.rail-open) .nav-group button[data-tab] { justify-content: center; padding: .55rem 0; position: relative; }
+:root[data-rail-hover] .rail:not(.rail-open) .ws-comms { justify-content: center; padding: .55rem 0; }
+:root[data-rail-hover] .rail:not(.rail-open) .nav-group button[data-tab] .badge { position: absolute; top: .1rem; right: .1rem; margin: 0; font-size: .58rem; padding: 0 .3rem; }
+:root[data-rail-hover] .rail:not(.rail-open) .rail-foot { justify-content: center; flex-direction: column; gap: .4rem; padding: .6rem 0 .7rem; }
+:root[data-rail-hover] .rail:not(.rail-open) .rail-layout { margin: 0; }
+:root[data-rail-hover] .rail.rail-2:not(.rail-open) .navs { padding-top: 3.45rem; }
+/* ...open: over the page, at its full width (a right rail opens leftwards); native views cut a hole for it. */
+:root[data-rail-hover] .rail { transition: width .16s ease, box-shadow .16s ease; }
+:root[data-rail-hover] .rail.rail-open { width: 13.6rem; z-index: 45; }
+/* solid while open (the page under it would show through the glass), beating skin-glass.css's rail */
+:root[data-rail-hover][data-rails] .rail.rail-open {
+  background: var(--gl-sheen, linear-gradient(transparent, transparent)), linear-gradient(var(--panel-solid, #242a31), var(--panel-solid, #242a31));
+  box-shadow: var(--gl-edges, 0 0 0 transparent), 0 14px 44px rgb(0 0 0 / .5);
+}
+@media (prefers-reduced-motion: reduce) { :root[data-rail-hover] .rail { transition: none; } }
 
 /* ---- the top strip: Pulse's pinned page header (.ph), slim ---- */
 :root[data-skin] body > header {

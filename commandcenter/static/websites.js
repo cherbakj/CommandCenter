@@ -14,7 +14,8 @@
   const MONITORS = "monitors";
   const section = document.querySelector("#tab-websites");
   const monitorParts = [section.querySelector(".toolbar"), section.querySelector("#web-list")];
-  const st = { sites: [], tabs: [], monitors: 0, available: false, views: {}, error: null, choice: saved(), openedSeen: null };
+  // elsewhere: "side" / "main", the view lives in the other window (Websites pinned to the side window; 2026-12-10)
+  const st = { sites: [], tabs: [], monitors: 0, available: false, elsewhere: null, views: {}, error: null, choice: saved(), openedSeen: null };
   const strip = el("div", { class: "ws-tabs", role: "tablist", "aria-label": "Websites" });
   const bar = el("div", { class: "pv-bar ws-bar" });
   const ask = el("div", { class: "ws-ask", role: "alert", hidden: true });
@@ -96,6 +97,22 @@
     if (!site) { bar.replaceChildren(); bar.style.display = "none"; return; }
     bar.style.display = "";
     const edit = site.tab ? null : el("button", { type: "button", class: "small subtle", title: `Edit ${site.name}`, onclick: () => siteDialog(current()) }, "Edit");
+    if (!st.available && st.elsewhere) {
+      bar.replaceChildren(...[edit, el("span", { class: "muted pv-where" }, st.elsewhere === "side" ? "On the side window" : "In the main window")].filter(Boolean));
+      if (hole.dataset.site !== `away-${st.elsewhere}`) {
+        hole.dataset.site = `away-${st.elsewhere}`;
+        hole.replaceChildren(el("div", { class: "pv-fallback panel" },
+          el("div", { class: "panel-label" }, "WEBSITES"),
+          el("p", {}, st.elsewhere === "side"
+            ? "Websites is on the side window (Tools > Side screen…). It comes back here when you take it off there or close the side window."
+            : "Websites is in the main window. Tools > Side screen… brings it here."),
+          el("div", { class: "row" },
+            el("button", { type: "button", class: "primary", onclick: () => guarded(() => api("/api/window/reveal/websites", {})) },
+              st.elsewhere === "side" ? "Show it on the side window" : "Show it in the main window"),
+            st.elsewhere === "side" ? el("button", { type: "button", class: "subtle", onclick: bringBack }, "Bring it back here") : null)));
+      }
+      return;
+    }
     if (!st.available) {
       bar.replaceChildren(...[edit, el("span", { class: "muted pv-where" }, hostOf(site.url)),
         el("button", { type: "button", class: "small alt", onclick: () => openExternal(site.url) }, "Open in browser")].filter(Boolean));
@@ -131,6 +148,12 @@
       hole.replaceChildren(el("div", { class: "pv-wait" }, site.tab ? "" : site.name.toUpperCase()));
     }
   }
+
+  const bringBack = () => guarded(async () => {  // off the side window: the view moves back here
+    const side = await api("/api/window/side");
+    await api("/api/window/side", { tabs: (side.tabs || []).filter((t) => t !== "websites") });
+    await loadStatus();
+  });
 
   // ---- add / edit -----------------------------------------------------------------
 
@@ -226,6 +249,7 @@
     try {
       const s = await api("/api/window/websites");
       st.available = !!s.available;
+      st.elsewhere = s.available ? null : (s.elsewhere || null);
       st.views = s.views || {};
       st.tabs = s.tabs || [];
       st.error = s.error || null;
@@ -251,7 +275,7 @@
     clearInterval(poll);
     poll = setInterval(() => {
       if (!section.classList.contains("active")) { clearInterval(poll); return; }
-      if (st.available && current()) loadStatus();
+      if ((st.available || st.elsewhere) && current()) loadStatus();
     }, 1500);
   }
 

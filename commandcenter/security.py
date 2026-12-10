@@ -424,39 +424,53 @@ def _main_shell(request: Request):
 # Tabs the side window can show: the ones built from the page alone, plus "outlook" (classic Outlook docked there,
 # outlookdock.py), Teams, which shows the whole Teams on the web there with full_teams (the Teams view moves to the
 # side window), and the Pulse site (the Pulse view moves there while pinned; Joe's call 2026-12-10, for COMMS on the
-# second screen). Websites, VS Code and SQL stay native windows of the main window; Voice holds the microphone
-# permission, which is the main window's.
-SIDE_TABS = ("today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "pulse", "personal", "toolkit", "outlook")
-SIDE_DEFAULT = ["teams", "outlook"]  # Joe's call 2026-11-04: Teams (the whole app) | Outlook, side by side
+# second screen) and the Websites tab's sites (the Websites view moves the same way; 2026-12-10, for a side screen set
+# up as COMMS | WORK). VS Code, SQL and ScreenConnect stay in the main window; Voice holds the microphone permission,
+# which is the main window's.
+SIDE_TABS = ("today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "pulse", "personal", "toolkit", "websites",
+             "outlook")
+# Joe's call 2026-12-10: "the side screen should be its own list of comms" (before: Teams | Outlook only, 2026-11-04);
+# Teams and Outlook are still the whole apps there, side by side.
+SIDE_DEFAULT = ["today", "alerts", "outlook", "calendar", "teams", "pulse-feedback", "pulse", "personal"]
+SIDE_PANES = ("left", "right")
 
 
 def _side_record() -> dict:
-    """kv window:side. Version 2 (2026-11-04): Teams (the whole app) and Outlook are pinned by default; a record from
-    before gets them added once, keeping whatever else was pinned (Joe's Mail stays)."""
+    """kv window:side. Version 2 (2026-11-04): Teams (the whole app) and Outlook pinned by default. Version 3
+    (2026-12-10): the COMMS tabs pinned by default; a record from before gets them added once, keeping whatever else
+    was pinned."""
     from . import db
     rec = db.kv_get("window:side") or {}
     rec = rec if isinstance(rec, dict) else {}
-    if rec.get("v", 1) < 2:
+    if rec.get("v", 1) < 3:
         tabs = rec.get("tabs") if isinstance(rec.get("tabs"), list) else []
-        rec.update(v=2, tabs=list(dict.fromkeys([*SIDE_DEFAULT, *tabs])), full_teams=True)
+        full = True if rec.get("v", 1) < 2 else bool(rec.get("full_teams", True))
+        rec.update(v=3, tabs=[t for t in dict.fromkeys([*tabs, *SIDE_DEFAULT]) if t in SIDE_TABS], full_teams=full)
         db.kv_set("window:side", rec)
     return rec
 
 
+def _side_panes(rec: dict) -> dict:
+    """{tab: "left" | "right"}: where Tools > Side screen… put each tab (none: the page's own default)."""
+    panes = rec.get("panes")
+    return {t: p for t, p in panes.items() if t in SIDE_TABS and p in SIDE_PANES} if isinstance(panes, dict) else {}
+
+
 @router.get("/api/window/side", include_in_schema=False)
 async def side_window_state():
-    """{available, open (wanted), shown, monitors, tabs, pinnable}. tabs work without the desktop app too (a browser
+    """{available, open (wanted), shown, monitors, tabs, pinnable, panes}. tabs work without the desktop app too (a browser
     page at /?view=side), opening the window doesn't."""
     rec = _side_record()
     tabs = [t for t in rec.get("tabs", SIDE_DEFAULT) if t in SIDE_TABS] if isinstance(rec.get("tabs", SIDE_DEFAULT), list) else []
     st = await asyncio.to_thread(shell.side_state) if shell and hasattr(shell, "side_state") else {"available": False, "shown": False, "monitors": 1}
     return {**st, "open": bool(rec.get("open")), "tabs": tabs, "pinnable": list(SIDE_TABS),
-            "full_teams": bool(rec.get("full_teams")) and "teams" in tabs}
+            "full_teams": bool(rec.get("full_teams")) and "teams" in tabs, "panes": _side_panes(rec)}
 
 
 @router.post("/api/window/side", include_in_schema=False)
 async def side_window_set(request: Request):
-    """{open: bool} opens or closes the side window; {tabs: [...]} sets what's pinned to it."""
+    """{open: bool} opens or closes the side window; {tabs: [...]} sets what's pinned to it; {panes: {tab: "left" |
+    "right"}} which side each sits on (replaces the lot; Tools > Side screen…)."""
     from . import db
     try:
         body = await _small_json(request)
@@ -477,8 +491,19 @@ async def side_window_set(request: Request):
             if body["full_teams"] and "teams" not in (rec.get("tabs") or []):
                 rec["tabs"] = [*(rec.get("tabs") or []), "teams"]
             db.kv_set("window:side", rec)
+        if "panes" in body:
+            panes = body["panes"]
+            if not isinstance(panes, dict) or len(panes) > len(SIDE_TABS) or not all(
+                    t in SIDE_TABS and p in SIDE_PANES for t, p in panes.items()):
+                raise ValueError("panes: tab -> left or right")
+            rec = _side_record()
+            rec["panes"] = dict(panes)
+            db.kv_set("window:side", rec)
         if ("tabs" in body or "full_teams" in body) and shell and hasattr(shell, "side_pins_changed"):
             await asyncio.to_thread(shell.side_pins_changed)
+        if any(k in body for k in ("tabs", "full_teams", "panes")) and not _from_side(request) and shell \
+                and hasattr(shell, "side_refresh"):
+            await asyncio.to_thread(shell.side_refresh)  # the side window's page shows the change at once
         if "open" in body:
             if not shell or not hasattr(shell, "open_side"):
                 return _no_shell()
@@ -532,12 +557,24 @@ async def side_window_chat(request: Request):
 
 @router.post("/api/window/reveal-pulse", include_in_schema=False)
 async def window_reveal_pulse():
-    """The window the Pulse view lives in comes forward on its Pulse tab (desktop.reveal_pulse): Open in Pulse from
+    """The window the Pulse view lives in comes forward on its Pulse tab (desktop.reveal_view): Open in Pulse from
     one window while Pulse is pinned to the other. Carries no data."""
-    if not shell or not hasattr(shell, "reveal_pulse"):
+    return await _reveal("pulse")
+
+
+@router.post("/api/window/reveal/{tab}", include_in_schema=False)
+async def window_reveal(tab: str):
+    """The same for any view that moves to the side window (pulse, websites)."""
+    if tab not in ("pulse", "websites"):
+        return JSONResponse({"error": "unknown view"}, status_code=404)
+    return await _reveal(tab)
+
+
+async def _reveal(tab: str):
+    if not shell or not hasattr(shell, "reveal_view"):
         return _no_shell()
     try:
-        await asyncio.to_thread(shell.reveal_pulse)
+        await asyncio.to_thread(shell.reveal_view, tab)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=409)
     return {"ok": True}

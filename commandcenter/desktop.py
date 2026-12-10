@@ -850,7 +850,8 @@ class DesktopApp:
             return
         self.outlook.home("main")  # docked Outlook moves to the Mail tab (let go of first by Lock / Restart / Quit)
         self._teams_home("main")
-        self._view_home(self.pulse, "main")
+        for view in self._side_views().values():
+            self._view_home(view, "main")
         with self._side_lock:
             self.side = None
         self._side_closing_ok = True
@@ -885,24 +886,49 @@ class DesktopApp:
         """The side window's pins changed (server thread): the Teams view goes where it belongs, and Outlook, if no
         longer pinned, goes back to a normal window."""
         self._teams_home("side" if self.side_teams() else "main")
-        self._view_home(self.pulse, "side" if self.side_pulse() else "main")
+        for tab, view in self._side_views().items():
+            self._view_home(view, "side" if self.side_has(tab) else "main")
         self.outlook.home("side" if self.side_outlook() else "main")
+
+    def side_refresh(self):
+        """The side window's layout was changed from the main window (Tools > Side screen…): its page reads it again."""
+        side = self.side
+        if side is not None:
+            try:
+                side.run_js("window.CC && CC.sideReload && CC.sideReload()")
+            except Exception as e:
+                log.warning("Side window: couldn't refresh it (%s)", type(e).__name__)
+
+    def _side_views(self) -> dict:
+        """The site views that move to the side window while their tab is pinned there (the WebView2 is re-parented,
+        never reloaded): Pulse (2026-12-10) and Websites (2026-12-10, Joe: the side screen set up as COMMS | WORK)."""
+        return {"pulse": self.pulse, "websites": self.websites}
+
+    def side_has(self, tab: str) -> bool:
+        """tab is pinned to the side window and the side window is open."""
+        return self.side is not None and tab in ((db.kv_get("window:side") or {}).get("tabs") or [])
 
     def side_pulse(self) -> bool:
         """The Pulse site is pinned to the side window and the side window is open: the Pulse view lives there."""
-        return self.side is not None and "pulse" in ((db.kv_get("window:side") or {}).get("tabs") or [])
+        return self.side_has("pulse")
 
-    def reveal_pulse(self):
-        """Brings forward the window the Pulse view lives in, on its Pulse tab (server thread): a ticket opened from
-        Pulse Feedback in one window while Pulse is pinned to the other."""
+    def reveal_view(self, tab: str):
+        """Brings forward the window a movable view (Pulse, Websites) lives in, on its tab (server thread): Open in
+        Pulse from one window while Pulse is pinned to the other, or Show it on the side window."""
+        view = self._side_views().get(tab)
+        if view is None:
+            raise ValueError("unknown view")
         if not self.window or not self.unlocked or self.lock_showing or self.quitting:
             raise ValueError("Console is locked")
-        target = self.side if self.pulse.host == "side" and self.side is not None else self.window
+        target = self.side if view.host == "side" and self.side is not None else self.window
         if target is self.window:
             self.show()
         else:
             self._side_front()
-        target.run_js("window.CC && CC.openTab && CC.openTab('pulse')")
+        target.run_js(f"window.CC && CC.openTab && CC.openTab({json.dumps(tab)})")
+
+    def reveal_pulse(self):
+        self.reveal_view("pulse")
 
     def side_outlook(self) -> bool:
         """Outlook is pinned to the side window and the side window is open: it lives there, else in the Mail tab."""
@@ -912,8 +938,9 @@ class DesktopApp:
         _set_window_icon(self._side_hwnd())
         if self.side_teams():
             threading.Thread(target=self._teams_home, args=("side",), daemon=True).start()
-        if self.side_pulse():
-            threading.Thread(target=self._view_home, args=(self.pulse, "side"), daemon=True).start()
+        for tab, view in self._side_views().items():
+            if self.side_has(tab):
+                threading.Thread(target=self._view_home, args=(view, "side"), daemon=True).start()
         if self.side_outlook():
             self.outlook.home("side", wait=0)
 

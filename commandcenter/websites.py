@@ -381,6 +381,7 @@ class WebsiteView(SiteView):
     Nothing is handed to other apps but Okta FastPass (from Okta's own page) and the ScreenConnect client's link. A video
     keeps playing when another tab is opened, as in a browser tab; Lock mutes it."""
     NAME = "Websites view"
+    HOSTS = ("main", "side")  # the side window shows it while Websites is pinned there (desktop._side_views; 2026-12-10)
     PROFILE = "webview-websites"
     OUT_SCHEMES = ("com-okta-authenticator",)
     _muted = False
