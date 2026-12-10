@@ -3707,6 +3707,42 @@ if (SIDE) {
   const pin = menuButton("📌 Pin", "Pin tabs to this window", sidePinItems, "small subtle side-pin", "right");
   pin.id = "side-pin";
   $("#search-btn").before(pin);
+  // Full screen (Joe's call 2026-12-10: "allow side screen to do a full screen mode as well"): frameless over its
+  // screen's work area, as the main window's (desktop.toggle_side_fullscreen); F11 too. Windows' frame and its buttons
+  // go, so minimize and close are here while it's on, and the header's empty space drags it to another screen.
+  const sideFull = { on: false, available: false };
+  const fsBtn = el("button", { type: "button", class: "win-btn", id: "side-full-btn", onclick: () => toggleSideFull() });
+  const minBtn = el("button", { type: "button", class: "win-btn", title: "Minimize", "aria-label": "Minimize the side window",
+    onclick: () => guarded(() => api("/api/window/minimize", {})) }, "—");
+  const closeBtn = el("button", { type: "button", class: "win-btn win-close", title: "Close the side window", "aria-label": "Close the side window",
+    onclick: () => guarded(() => api("/api/window/side", { open: false })) }, "✕");
+  const group = el("div", { class: "win-controls side-win", role: "group", "aria-label": "Side window", hidden: true }, fsBtn, minBtn, closeBtn);
+  $("#win-controls").after(group);
+  const renderSideFull = () => {
+    group.hidden = !sideFull.available;
+    fsBtn.textContent = sideFull.on ? "❐" : "⛶";
+    fsBtn.title = sideFull.on ? "Leave full screen (F11)" : "Full screen (F11)";
+    fsBtn.setAttribute("aria-label", sideFull.on ? "Leave full screen" : "Full screen");
+    fsBtn.setAttribute("aria-pressed", String(sideFull.on));
+    minBtn.hidden = closeBtn.hidden = !sideFull.on;
+    document.documentElement.classList.toggle("side-full", sideFull.on);
+  };
+  const toggleSideFull = () => guarded(async () => {
+    if (!sideFull.available) return;
+    sideFull.on = !!(await api("/api/window/fullscreen", {})).fullscreen;
+    renderSideFull();
+  });
+  api("/api/window/state").then((st) => { sideFull.available = !!st.side_desktop; sideFull.on = !!st.fullscreen; renderSideFull(); }).catch(() => {});
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "F11" || !sideFull.available) return;
+    e.preventDefault();
+    toggleSideFull();
+  });
+  document.querySelector("header").addEventListener("mousedown", (e) => {
+    if (!sideFull.on || e.button !== 0 || e.detail > 1 || e.target.closest("button, input, select, textarea, a, [tabindex]") || !e.target.matches(DRAG_PARTS)) return;
+    e.preventDefault();
+    api("/api/window/drag", {}).catch(() => {});
+  });
 } else {
   extraPaletteSources.push(() => !sideInfo?.available ? [] : [sideInfo.shown
     ? { group: "Commands", label: "Close side window", hint: "the second-screen window", run: () => setSideOpen(false) }

@@ -582,8 +582,9 @@ async def _reveal(tab: str):
 
 @router.get("/api/window/state", include_in_schema=False)
 async def window_state(request: Request):
-    if _from_side(request):
-        return {"desktop": False, "side": True, "fullscreen": False}
+    if _from_side(request):  # the side window: only its own full screen (desktop.side_full)
+        full = bool(shell and hasattr(shell, "side_full") and shell.side_full())
+        return {"desktop": False, "side": True, "side_desktop": bool(shell and hasattr(shell, "side_full")), "fullscreen": full}
     return shell.window_state() if shell else {"desktop": False, "fullscreen": False}
 
 
@@ -617,6 +618,9 @@ async def window_zoom_set(request: Request):
 
 @router.post("/api/window/minimize", include_in_schema=False)
 async def window_minimize(request: Request):
+    if _from_side(request) and shell and hasattr(shell, "minimize_side"):  # the side window's own button (full screen)
+        await asyncio.to_thread(shell.minimize_side)
+        return {"ok": True}
     if not _main_shell(request):
         return _no_shell()
     shell.minimize()
@@ -625,6 +629,8 @@ async def window_minimize(request: Request):
 
 @router.post("/api/window/fullscreen", include_in_schema=False)
 async def window_fullscreen(request: Request):
+    if _from_side(request) and shell and hasattr(shell, "toggle_side_fullscreen"):  # the side window's own (2026-12-10)
+        return {"fullscreen": await asyncio.to_thread(shell.toggle_side_fullscreen)}
     if not _main_shell(request):
         return _no_shell()
     return {"fullscreen": shell.toggle_fullscreen()}
@@ -633,6 +639,8 @@ async def window_fullscreen(request: Request):
 @router.post("/api/window/drag", include_in_schema=False)
 async def window_drag(request: Request):
     """Full screen: a mouse-down on the header's empty space moves the window to wherever it's dropped (desktop.drag)."""
+    if _from_side(request) and shell and hasattr(shell, "side_full"):
+        return {"dragging": await asyncio.to_thread(shell.drag, "side")}
     if not _main_shell(request) or not hasattr(shell, "drag"):
         return _no_shell()
     return {"dragging": shell.drag()}

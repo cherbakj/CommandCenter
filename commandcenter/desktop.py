@@ -623,17 +623,23 @@ class DesktopApp:
     # The page asks on a mouse-down on the header's empty space. Windows' own move loop then moves the window with the
     # mouse (as dragging a title bar); once the button is up the window fills the work area of the monitor the
     # pointer is on. Windowed, pywebview's drag regions move it as before.
-    def drag(self) -> bool:
+    def drag(self, which: str = "main") -> bool:
+        if which == "side":
+            side = self.side
+            if side is None or not self.side_full():
+                return False
+            self._on_ui(lambda _f: self._drag(side.native, which="side"))
+            return True
         if not self.window or not self.fullscreen:
             return False
         self._on_ui(self._drag)
         return True
 
-    def _drag(self, form):
+    def _drag(self, form, which: str = "main"):
         """UI thread: Windows' move loop (WM_NCLBUTTONDOWN on the caption); returns when the button is released."""
         from ctypes import wintypes
         user32 = ctypes.windll.user32
-        if self._dragging or not self.fullscreen:
+        if self._dragging or not (self.side_full() if which == "side" else self.fullscreen):
             return
         button = 0x02 if user32.GetSystemMetrics(23) else 0x01  # SM_SWAPBUTTON: the primary button is the right one
         if not user32.GetAsyncKeyState(button) & 0x8000:
@@ -648,7 +654,10 @@ class DesktopApp:
             user32.SendMessageW(hwnd, 0x00A1, wintypes.WPARAM(2), lparam)  # WM_NCLBUTTONDOWN on HTCAPTION
         finally:
             self._dragging = False
-        self._fill(form, at_cursor=True)
+        if which == "side":
+            self._fill_side(form, at_cursor=True)
+        else:
+            self._fill(form, at_cursor=True)
 
     def set_mic_permission(self, on: bool) -> bool:
         """Voice's switch (server thread): waits until the window has the new state, so the page's next request sees it."""
@@ -751,6 +760,9 @@ class DesktopApp:
     def _refit(self, *_):
         if self.fullscreen and self.window:
             self._on_ui(self._fill)
+        side = self.side
+        if side is not None and self.side_full():
+            self._on_ui(lambda _f: self._fill_side(side.native))
         # Display changes come in bursts while a laptop docks or undocks: look at the screens once they've settled.
         if self._screens_timer:
             self._screens_timer.cancel()
@@ -808,13 +820,82 @@ class DesktopApp:
     # ---- side window: a second window for another screen, showing the tabs pinned to it (Joe's call 2026-11-04) ----
     # kv window:side {open, tabs, geometry}: open = Joe wants it (kept through Lock, Restart and Quit, so it comes back);
     # tabs = the pinned tab ids (security.SIDE_TABS); geometry = where it was on a single screen. No personal data.
+    # ---- side window full screen (Joe's call 2026-12-10: "allow side screen to do a full screen mode as well") ----
+    # As the main window's: frameless over its monitor's work area (the taskbar stays), fitted again when the screens
+    # change or it's moved (Win+Shift+Arrow, or a drag on its header's empty space). Its own header then has the
+    # window buttons Windows' frame had (full screen, minimize, close). Off: Windows' frame again, maximized.
+    # Kept in kv window:side "full", so it opens that way next time.
+    def side_full(self) -> bool:
+        return bool((db.kv_get("window:side") or {}).get("full"))
+
+    def toggle_side_fullscreen(self) -> bool:
+        on = not self.side_full()
+        db.kv_set("window:side", {**(db.kv_get("window:side") or {}), "full": on})
+        side = self.side
+        if side is not None:
+            self._on_ui(lambda _f: self._fill_side(side.native) if on else self._unfill_side(side.native))
+        log.info("Side window: full screen %s", "on" if on else "off")
+        return on
+
+    def _fill_side(self, form, at_cursor: bool = False):
+        """UI thread: the side window frameless over its monitor's work area (as _fill)."""
+        import System.Windows.Forms as WinForms
+        from System.Drawing import Rectangle
+        if form is None or not self.side_full() or self._dragging:
+            return
+        if form.WindowState == WinForms.FormWindowState.Minimized:
+            return
+        target = self._side_target(form, at_cursor)
+        if form.FormBorderStyle != getattr(WinForms.FormBorderStyle, "None"):
+            # how it was before, for leaving full screen: maximized (two screens) or its own place
+            b = form.Bounds
+            self._side_prev = (form.WindowState == WinForms.FormWindowState.Maximized, (b.X, b.Y, b.Width, b.Height))
+            form.FormBorderStyle = getattr(WinForms.FormBorderStyle, "None")
+        if form.WindowState != WinForms.FormWindowState.Normal:
+            form.WindowState = WinForms.FormWindowState.Normal
+        cur = form.Bounds
+        if (cur.X, cur.Y, cur.Width, cur.Height) != target:
+            form.Bounds = Rectangle(*target)
+        self._corners(form, True)
+
+    @staticmethod
+    def _side_target(form, at_cursor: bool = False) -> tuple:
+        """The work area (device px) the side window fills: its monitor's, or the pointer's after a drag. (Tests swap it
+        for an off-screen rectangle.)"""
+        import System.Windows.Forms as WinForms
+        screen = WinForms.Screen.FromPoint(WinForms.Cursor.Position) if at_cursor else WinForms.Screen.FromControl(form)
+        w, b = screen.WorkingArea, screen.Bounds
+        auto_hide = (w.X, w.Y, w.Width, w.Height) == (b.X, b.Y, b.Width, b.Height)
+        return (w.X, w.Y, w.Width, w.Height - (1 if auto_hide else 0))
+
+    def _unfill_side(self, form):
+        """UI thread: Windows' frame back, as it was before (maximized on its screen, or its own place)."""
+        import System.Windows.Forms as WinForms
+        if form is None:
+            return
+        from System.Drawing import Rectangle
+        self._corners(form, False)
+        if form.FormBorderStyle != WinForms.FormBorderStyle.Sizable:
+            form.FormBorderStyle = WinForms.FormBorderStyle.Sizable
+        prev = getattr(self, "_side_prev", None)
+        if prev and not prev[0]:
+            form.WindowState = WinForms.FormWindowState.Normal
+            form.Bounds = Rectangle(*prev[1])
+        else:
+            form.WindowState = WinForms.FormWindowState.Maximized
+
+    def minimize_side(self):
+        side = self.side
+        if side is not None:
+            side.minimize()
+
     def side_state(self) -> dict:
         import win32api
         try:
             monitors = len(win32api.EnumDisplayMonitors())
         except Exception:
             monitors = 1
-        return {"available": True, "shown": self.side is not None, "monitors": monitors}
+        return {"available": True, "shown": self.side is not None, "monitors": monitors, "full": self.side_full()}
 
     def open_side(self) -> bool:
         """Opens the side window (server thread). Not while locked or quitting; one at a time."""
@@ -936,6 +1017,9 @@ class DesktopApp:
 
     def _on_side_shown(self):
         _set_window_icon(self._side_hwnd())
+        side = self.side
+        if side is not None and self.side_full():
+            self._on_ui(lambda _f: self._fill_side(side.native))
         if self.side_teams():
             threading.Thread(target=self._teams_home, args=("side",), daemon=True).start()
         for tab, view in self._side_views().items():
@@ -996,6 +1080,10 @@ class DesktopApp:
     def _remember_side(self, *_):
         self._follow_zoom("side")
         w = self.side
+        if w is not None and self.side_full():  # full screen: moved to another monitor, fit that one (no geometry kept)
+            if not self._dragging:
+                self._on_ui(lambda _f: self._fill_side(w.native))
+            return
         if not w or ctypes.windll.user32.IsIconic(self._side_hwnd()) or ctypes.windll.user32.IsZoomed(self._side_hwnd()):
             return
         if w.width > 300 and w.height > 300:
