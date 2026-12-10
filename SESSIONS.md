@@ -2,6 +2,30 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-12-08 and 2026-12-10 (12-08 12:22-12:25, 12-10 09:58-12:48)
+
+**Summary:** Two short sessions. On 12-08 VS Code docking was refused with "Code.exe isn't validly signed by Microsoft (no signature)": a check made while VS Code was updating itself had been remembered. On 12-10 the Pulse site can now be pinned to the side window (the second-screen COMMS). Joe restarted at 12:48 on 12-10, so both are live.
+
+### Done
+- Docks remember only a passing signature check. A failed one is asked again next time, and "no answer from Windows" now says "try again in a moment" instead of "no signature". This covers every dock (VS Code, SSMS, Outlook, ScreenConnect). (f8ac45d)
+- Pulse (the site) on the side window: 📌 Pin > Pulse (the site), and WORK full screen takes it with the other COMMS tabs. The view moves without reloading, so the sign-in carries on. The main window's Pulse tab then offers Show it on the side window and Bring it back here. Open in Pulse goes to whichever window holds it (`POST /api/window/reveal-pulse`). Pulse comes back to the main window when it's unpinned, the side window closes, or WORK full screen ends. Tested on a hidden desktop copy with a stand-in page (25 checks). (389c5a4)
+
+### Decisions
+- Pulse moves between windows like the Teams view (re-parented, never reloaded), not as a second Pulse view per window.
+
+### Waiting on a restart
+- Nothing. The live app started 12-10 12:48, after 389c5a4. The tree is clean.
+
+### Waiting on Joe
+- [ ] Try Pulse pinned to the side window with the real Pulse: pin it, sign-in kept, Open in Pulse from Pulse Feedback, closing the side window brings it back.
+- [ ] Carried from 12-07: approve the Toolkit SQL server's new certificate (Toolkit > Connection > Certificate).
+- [ ] Carried from 12-07: run `delete-logi-users.sql` in SSMS (check the preview, then switch it to commit).
+- [ ] Carried from 12-07: share the demo artifact with Derick from claude.ai.
+- [ ] Say whether to remove the 14 merged worktrees beside the repo (`../CommandCenter-*`).
+
+### Known issues
+- Pulse on the side window hasn't been tried with the real Pulse or on Joe's second screen yet.
+
 ## 2026-12-04 to 2026-12-07 (12-04 07:34-15:50, 12-05 short, 12-07 08:44-13:30)
 
 **Summary:** Everything built on 12-03 is merged and live, plus several new pieces: Laptop fit, a Layout… dialog, the ocean-wave launch screen, Teams toasts that name the sender, the Outlook dock click fix, wider downloads (every file type from Teams), and the Personal tab's alarm-clock icon. The demo artifact was updated for Derick and its Launch screen tab now plays (Joe: "its working"). Joe restarted at 08:52 on 12-07 on fd701e1. Everything after that is tools/preview only.
