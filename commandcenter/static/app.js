@@ -351,7 +351,7 @@ const layout = (() => {
 // turned off. It applies only while the side window is on show: with one screen left (it closes, still wanted) the main
 // window is as before until the second screen is back. Closing the side window yourself turns it off. Opening a COMMS
 // tab here (Ctrl+K, a link) still shows it, until a WORK tab is picked. localStorage cc.layout.workScreen {on, prev}.
-const WS_SIDE_TABS = ["today", "alerts", "outlook", "calendar", "teams", "pulse-feedback", "personal"];
+const WS_SIDE_TABS = ["today", "alerts", "outlook", "calendar", "teams", "pulse-feedback", "pulse", "personal"];
 const ws = {
   cur: (() => { try { const v = JSON.parse(store.get("cc.layout.workScreen") || "null"); return v && v.on === true ? v : null; } catch { return null; } })(),
   sideShown: false,  // the side window is open now (loadSide)
@@ -3469,7 +3469,7 @@ setInterval(refresh, 5000);
 // Main window: ⧉ Side in the header (with two screens, or while it's open) and Ctrl+K open or close it; after a Lock
 // or a restart the dashboard opens it again if it was open. Side window: 📌 Pin picks its tabs (security.SIDE_TABS).
 const SIDE_LABELS = { today: "Today", alerts: "Alerts", mail: "Mail", calendar: "Calendar", teams: "Teams (list)",
-  "pulse-feedback": "Pulse Feedback", personal: "Personal", toolkit: "Toolkit", outlook: "Outlook (whole app: Mail & Calendar)" };
+  "pulse-feedback": "Pulse Feedback", pulse: "Pulse (the site)", personal: "Personal", toolkit: "Toolkit", outlook: "Outlook (whole app: Mail & Calendar)" };
 let sideInfo = null;
 async function loadSide() {
   try { sideInfo = await api("/api/window/side"); } catch { sideInfo = null; }

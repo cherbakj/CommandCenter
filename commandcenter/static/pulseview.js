@@ -1,4 +1,4 @@
-// Pulse tab (WORK): the real Pulse site, Prod (pulse.sonance.com) or Dev (dev.pulse.sonance.com). The sites can't be
+// Pulse tab (COMMS): the real Pulse site, Prod (pulse.sonance.com) or Dev (dev.pulse.sonance.com). The sites can't be
 // framed (frame-ancestors 'self'), so in the desktop app the window lays its own WebView2 over this tab's stage
 // (desktop.PulseView), placed and hidden through nativestage.js (a dialog, the palette, the splash... hide it; a toast
 // cuts a hole). In a plain browser (serve mode) the tab offers the sites in the default browser instead.
@@ -14,6 +14,7 @@
     available: null,  // null until the first status; false in a browser / serve mode
     sites: { prod: "https://pulse.sonance.com/", dev: "https://dev.pulse.sonance.com/" },
     views: {}, error: null, site: savedSite(),
+    elsewhere: null,  // "side" / "main": the view lives in the other window (Pulse pinned to the side window)
   };
   let section, bar, stage, hole, poll;
 
@@ -42,21 +43,48 @@
     try {
       const s = await api("/api/window/pulse");
       st.available = !!s.available;
+      st.elsewhere = s.available ? null : (s.elsewhere || null);
       if (s.sites) st.sites = { ...st.sites, ...s.sites };
       st.views = s.views || {};
       st.error = s.error || null;
     } catch { st.available = st.available === null ? false : st.available; }
     renderBar();
-    if (!st.available) renderFallback();
+    renderHole();
     schedule();
   }
+
+  // What's under the view: its placeholder (the view covers it), a note when it lives in the other window, or the
+  // browser fallback (serve mode).
+  let holeMode = "";
+  function renderHole() {
+    if (!hole) return;
+    const mode = st.available ? "view" : st.elsewhere ? `away-${st.elsewhere}` : st.available === false ? "fallback" : "";
+    if (mode === holeMode || !mode) return;
+    holeMode = mode;
+    if (mode === "view") hole.replaceChildren(el("div", { class: "pv-wait" }, "PULSE"));
+    else if (mode === "fallback") renderFallback();
+    else hole.replaceChildren(el("div", { class: "pv-fallback panel" },
+      el("div", { class: "panel-label" }, "PULSE"),
+      el("p", {}, st.elsewhere === "side"
+        ? "Pulse is on the side window, pinned there. It comes back here when you unpin it (📌 Pin) or close the side window."
+        : "Pulse is in the main window. 📌 Pin > Pulse (the site) moves it here."),
+      el("div", { class: "row" },
+        el("button", { type: "button", class: "primary", onclick: reveal }, st.elsewhere === "side" ? "Show it on the side window" : "Show it in the main window"),
+        st.elsewhere === "side" ? el("button", { type: "button", class: "subtle", onclick: bringBack }, "Bring it back here") : null)));
+  }
+  const reveal = () => guarded(() => api("/api/window/reveal-pulse", {}));
+  const bringBack = () => guarded(async () => {  // unpin it from the side window: the view moves back here
+    const s = await api("/api/window/side");
+    await api("/api/window/side", { tabs: (s.tabs || []).filter((t) => t !== "pulse") });
+    setTimeout(loadStatus, 300);
+  });
 
   function onShow() {
     loadStatus();
     clearInterval(poll);
     poll = setInterval(() => {  // title, back/forward and notes, only while the tab is on screen
       if (!section.classList.contains("active")) { clearInterval(poll); return; }
-      if (st.available) loadStatus();
+      if (st.available || st.elsewhere) loadStatus();
     }, 2000);
   }
 
@@ -77,6 +105,10 @@
         type: "button", class: `small ${st.site === s ? "primary" : "subtle"}`, "aria-pressed": String(st.site === s),
         title: hostOf(st.sites[s]), onclick: () => setSite(s),
       }, LABEL[s])));
+    if (!st.available && st.elsewhere) {
+      bar.replaceChildren(seg, el("span", { class: "muted pv-where" }, st.elsewhere === "side" ? "On the side window" : "In the main window"));
+      return;
+    }
     if (!st.available) {
       bar.replaceChildren(seg, el("span", { class: "muted pv-where" }, hostOf(st.sites[st.site])), el("span", { class: "spacer" }),
         el("button", { type: "button", class: "small alt", onclick: () => openExternal(st.sites[st.site]) }, "Open in browser"));
@@ -102,8 +134,7 @@
 
   // Serve mode / plain browser: no native view, so the sites open in the default browser.
   function renderFallback() {
-    if (!hole || hole.dataset.fallback) return;
-    hole.dataset.fallback = "1";
+    if (!hole) return;
     const summary = el("p", { class: "muted" });
     api("/api/pulse/summary").then((s) => {
       if (!s.configured || s.error || s.aging_waiting == null) return;
@@ -128,17 +159,19 @@
 
   // ---- for other modules -------------------------------------------------------------
 
-  // CC.pulseSite.open(url): a Pulse page (a ticket) in the Pulse tab when the window has the view, else the browser.
+  // CC.pulseSite.open(url): a Pulse page (a ticket) in the Pulse tab when the window has the view, in the other
+  // window's Pulse tab when it lives there (that window comes forward: POST /api/window/reveal-pulse), else the browser.
   CC.pulseSite = {
-    get available() { return !!st.available; },
+    get available() { return !!st.available || !!st.elsewhere; },
     sites: () => ({ ...st.sites }),
     async open(url) {
-      if (st.available === null) await loadStatus();
-      if (!st.available) return openExternal(url);
+      await loadStatus();  // where the view is just now (pins change in the other window)
+      if (!st.available && !st.elsewhere) return openExternal(url);
       try {
         const r = await api("/api/window/pulse/action", { action: "navigate", url });
         setSite(r.site);
-        CC.openTab("pulse");
+        if (st.available) CC.openTab("pulse");
+        else await api("/api/window/reveal-pulse", {});
       } catch { openExternal(url); }
     },
   };

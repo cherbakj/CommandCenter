@@ -422,10 +422,11 @@ def _main_shell(request: Request):
 
 
 # Tabs the side window can show: the ones built from the page alone, plus "outlook" (classic Outlook docked there,
-# outlookdock.py) and Teams, which shows the whole Teams on the web there with full_teams (the Teams view moves to the
-# side window). Pulse, Websites, VS Code and SQL stay native windows of the main window; Voice holds the microphone
+# outlookdock.py), Teams, which shows the whole Teams on the web there with full_teams (the Teams view moves to the
+# side window), and the Pulse site (the Pulse view moves there while pinned; Joe's call 2026-12-10, for COMMS on the
+# second screen). Websites, VS Code and SQL stay native windows of the main window; Voice holds the microphone
 # permission, which is the main window's.
-SIDE_TABS = ("today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "personal", "toolkit", "outlook")
+SIDE_TABS = ("today", "alerts", "mail", "calendar", "teams", "pulse-feedback", "pulse", "personal", "toolkit", "outlook")
 SIDE_DEFAULT = ["teams", "outlook"]  # Joe's call 2026-11-04: Teams (the whole app) | Outlook, side by side
 
 
@@ -527,6 +528,19 @@ async def side_window_chat(request: Request):
         return await asyncio.to_thread(shell.open_chat_in_main, link, kind)
     except ValueError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@router.post("/api/window/reveal-pulse", include_in_schema=False)
+async def window_reveal_pulse():
+    """The window the Pulse view lives in comes forward on its Pulse tab (desktop.reveal_pulse): Open in Pulse from
+    one window while Pulse is pinned to the other. Carries no data."""
+    if not shell or not hasattr(shell, "reveal_pulse"):
+        return _no_shell()
+    try:
+        await asyncio.to_thread(shell.reveal_pulse)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    return {"ok": True}
 
 
 @router.get("/api/window/state", include_in_schema=False)

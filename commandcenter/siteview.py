@@ -700,6 +700,7 @@ class PulseView(SiteView):
     NAME = "Pulse view"
     PROFILE = "webview-pulse"
     SITES = tuple(PULSE_DEFAULTS)
+    HOSTS = ("main", "side")  # the side window shows it while Pulse is pinned there (desktop.side_pulse; 2026-12-10)
 
     def sites(self):
         return pulse_sites()

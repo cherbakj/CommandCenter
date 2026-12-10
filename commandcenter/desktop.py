@@ -850,6 +850,7 @@ class DesktopApp:
             return
         self.outlook.home("main")  # docked Outlook moves to the Mail tab (let go of first by Lock / Restart / Quit)
         self._teams_home("main")
+        self._view_home(self.pulse, "main")
         with self._side_lock:
             self.side = None
         self._side_closing_ok = True
@@ -860,11 +861,16 @@ class DesktopApp:
 
     def _teams_home(self, host: str, wait: float = 5):
         """Moves the Teams view to the main or side window and waits until it's there (not from the UI thread)."""
+        self._view_home(self.teams, host, wait)
+
+    def _view_home(self, view, host: str, wait: float = 5):
+        """Moves a site view (Teams, Pulse) to the main or side window and waits until it's there (not from the UI
+        thread). Its page carries on: the WebView2 is re-parented, not reloaded."""
         done = threading.Event()
 
         def move(_form):
             try:
-                self.teams._move_to(host)
+                view._move_to(host)
             finally:
                 done.set()
         self._on_ui(move)
@@ -879,7 +885,24 @@ class DesktopApp:
         """The side window's pins changed (server thread): the Teams view goes where it belongs, and Outlook, if no
         longer pinned, goes back to a normal window."""
         self._teams_home("side" if self.side_teams() else "main")
+        self._view_home(self.pulse, "side" if self.side_pulse() else "main")
         self.outlook.home("side" if self.side_outlook() else "main")
+
+    def side_pulse(self) -> bool:
+        """The Pulse site is pinned to the side window and the side window is open: the Pulse view lives there."""
+        return self.side is not None and "pulse" in ((db.kv_get("window:side") or {}).get("tabs") or [])
+
+    def reveal_pulse(self):
+        """Brings forward the window the Pulse view lives in, on its Pulse tab (server thread): a ticket opened from
+        Pulse Feedback in one window while Pulse is pinned to the other."""
+        if not self.window or not self.unlocked or self.lock_showing or self.quitting:
+            raise ValueError("Console is locked")
+        target = self.side if self.pulse.host == "side" and self.side is not None else self.window
+        if target is self.window:
+            self.show()
+        else:
+            self._side_front()
+        target.run_js("window.CC && CC.openTab && CC.openTab('pulse')")
 
     def side_outlook(self) -> bool:
         """Outlook is pinned to the side window and the side window is open: it lives there, else in the Mail tab."""
@@ -889,6 +912,8 @@ class DesktopApp:
         _set_window_icon(self._side_hwnd())
         if self.side_teams():
             threading.Thread(target=self._teams_home, args=("side",), daemon=True).start()
+        if self.side_pulse():
+            threading.Thread(target=self._view_home, args=(self.pulse, "side"), daemon=True).start()
         if self.side_outlook():
             self.outlook.home("side", wait=0)
 
