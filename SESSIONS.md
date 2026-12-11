@@ -2,6 +2,50 @@
 
 Newest first. Written by the `close-session` skill, read by `start-session`.
 
+## 2026-12-10, afternoon (12:50-16:30)
+
+**Summary:** The side screen gets its own COMMS list, and Tools > Side screen… lets Joe set it up as COMMS | COMMS or COMMS | WORK. The menu now folds to icons and opens on hover. The side window can go full screen. A cleaned copy of the repo was made for Fagan. Joe's typing lag was looked into.
+
+### Done
+- Side screen (04dab72):
+  - The side window starts with its own COMMS list (Today, Alerts, Outlook, Calendar, Teams, Pulse Feedback, Pulse, Personal); kv `window:side` v3 adds any missing ones once.
+  - Tools ▾ > Side screen… (either window, Ctrl+K, 📌 Pin > Set up this screen…): COMMS | COMMS or COMMS | WORK, any tab on either side. The sides are kept on the server (`panes`).
+  - Websites can move to the side window like Pulse, without a reload.
+  - A tab pinned from 📌 Pin opens at once.
+  - Joe confirmed it works on his screens. Why he had seen "only Teams and Outlook": on the 4K second screen the side rail showed only icons.
+- The menu folds to icons in every window and opens over the page on hover; Layout… > Menu labels: Always keeps the names (04dab72).
+- Side window full screen: ⛶ or F11 makes it frameless over its screen's work area, with its own — and ✕; ❐ or F11 puts the frame back as it was; remembered (kv `window:side` `full`). 18 checks on a hidden desktop copy (ad11ce8).
+- Repo pushed for sharing at 04dab72 (Joe asked).
+- Clean copy for Fagan: private repo github.com/cherbakj/SonanceConsole, one commit (17ca2f0), built from 04dab72 with `git archive`, no history.
+  - Left out: SESSIONS.md, CLAUDE.md, `.claude/`.
+  - Removed: family names and birthdays, home ZIP and towns, the SPS details, mailbox counts and other personal details in PROJECT.md, `config.example.yaml` and a few code comments.
+  - Has a README.
+
+### Decisions
+- Fagan gets a separate history-free copy, not the CommandCenter repo: old commits hold private details, and rewriting history would need a force-push.
+- The side screen's default is COMMS | COMMS; COMMS | WORK is a choice in Side screen…. VS Code, SQL and ScreenConnect stay in the main window.
+- Menu labels show on hover by default.
+
+### Waiting on a restart
+- The live app started 13:19, before 04dab72 (13:54) and ad11ce8 (14:36). The next restart loads:
+  - 04dab72's server side: Websites on the side window, sides kept on the server, a change from one window showing in the other;
+  - ad11ce8: side window full screen.
+- The tree is clean, so a restart is safe now.
+
+### Waiting on Joe
+- [ ] Restart CC, then try side full screen on the second screen.
+- [ ] Ask for SonanceConsole to be rebuilt from current main (with ad11ce8): the same clean-up, as a new commit on 17ca2f0.
+- [ ] Give Fagan access to SonanceConsole (repo Settings > Collaborators), or give me Fagan's GitHub username. `gh` isn't installed here.
+- [ ] Decide on the 14 old merged worktrees (`../CommandCenter-*`): delete them?
+- [ ] Typing lag: whether to stop the other session's Pulse dev servers and headless Chrome, and whether to run a background recorder (below).
+- [ ] From earlier: approve the SQL server's new certificate in Toolkit, run `delete-logi-users.sql` (preview, then commit), share the demo with Derick.
+
+### Known issues
+- Typing lag in every app, docked VS Code, Outlook and Teams included (Joe: an older problem). At 16:00 nothing was busy: CPU about 14%, graphics under 6% everywhere, Console under 1% with no key hooks. Memory was nearly full: about 26 of 32 GB used, 54 of 68 GB committed, about 500 pages/s.
+  - Biggest users: two Pulse dev servers from another session (ports 3073 and 3074, about 3.2 GB each, started 14:13), a headless Chrome from Pulse's `check-site-fingerprint.mjs` (14:55), VS Code 2.8 GB, Edge views 2.5 GB.
+  - Also running: Cylance, Defender, DDPM and Snagit.
+  - Nothing was stopped. Offered: stop those servers, and a background recorder (memory, paging, disk, top programs every 10 s) matched against the times Joe sees lag.
+
 ## 2026-12-08 and 2026-12-10 (12-08 12:22-12:25, 12-10 09:58-12:48)
 
 **Summary:** Two short sessions. On 12-08 VS Code docking was refused with "Code.exe isn't validly signed by Microsoft (no signature)": a check made while VS Code was updating itself had been remembered. On 12-10 the Pulse site can now be pinned to the side window (the second-screen COMMS). Joe restarted at 12:48 on 12-10, so both are live.
